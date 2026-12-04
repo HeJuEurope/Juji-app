@@ -45,7 +45,7 @@ async function updateEntry(e) { await tx('entries', 'readwrite', s => s.put(e));
 async function delEntry(id) { S.entries = S.entries.filter(e => e.id !== id); await tx('entries', 'readwrite', s => s.delete(id)); }
 async function saveSet() { await tx('kv', 'readwrite', s => s.put(S.set, 'settings')); }
 const ofType = (t, day) => S.entries.filter(e => e.type === t && (!day || e.day === day));
-const LOG_TYPES = ['checkin', 'gedanke', 'selbst', 'beziehung', 'achtsam', 'journal', 'essen', 'zyklus'];
+const LOG_TYPES = ['checkin', 'gedanke', 'selbst', 'beziehung', 'achtsam', 'journal', 'essen', 'zyklus', 'angst', 'ankommen'];
 
 /* ---------- Bilder ---------- */
 const sali = (mood = 4) => `<svg class="sali" viewBox="0 0 100 100" aria-hidden="true">
@@ -193,8 +193,94 @@ const EX = {
     {t: 'Welcher Hunger ist es?', p: 'Körperhunger kommt langsam und jedes Essen passt. Gefühlshunger kommt plötzlich und will etwas Bestimmtes.', f: [{k: 'anlass', kind: 'chips', opts: EAT_WHY}, {k: 'gefuehle', kind: 'chips', label: 'Gefühle', opts: FEELINGS}]},
     {t: 'Was brauchst du wirklich?', p: 'Belohnung, Trost, Pause, Nähe? Was könnte das Bedürfnis noch erfüllen?', f: [{k: 'beduerfnis', kind: 'chips', opts: ['Pause', 'Trost', 'Belohnung', 'Nähe', 'Energie', 'Ablenkung', 'Ruhe', 'Freude']}, {k: 'alternative', kind: 'chips', label: 'Was ich stattdessen probiere', opts: ['Tee', 'Spaziergang', 'Atemkreis', 'jemanden anrufen', 'Bad/Dusche', 'Musik', 'Journal', '10 Minuten hinlegen', 'trotzdem genießen, bewusst']}]},
     {t: 'Freundlich entscheiden', p: 'Was immer du jetzt tust: Tu es bewusst und ohne Schuld. Wie entscheidest du dich?', f: [{k: 'entscheidung', kind: 'line'}]}
-  ], done: 'Ob mit oder ohne Süßes: Du hast hingeschaut. Das verändert mit der Zeit das Muster.'}
+  ], done: 'Ob mit oder ohne Süßes: Du hast hingeschaut. Das verändert mit der Zeit das Muster.'}  ,
+  panik: {type: 'angst', group: 'Ängste & Sorgen', title: 'Akute Angst & Panik', ico: 'wind', sub: 'Schritt für Schritt durch die Welle', steps: [
+    {t: 'Du bist sicher', p: 'Was du gerade spürst, ist Angst. Sie fühlt sich schlimm an, ist aber nicht gefährlich. Dein Körper schlägt Alarm, obwohl keine Gefahr da ist. Die Welle geht vorbei, meist innerhalb weniger Minuten.', f: []},
+    {t: 'Lang ausatmen', p: 'Atme 4 Sekunden ein und 6 bis 8 Sekunden aus, als würdest du durch einen Strohhalm pusten. Wiederhole das fünfmal. Das lange Ausatmen beruhigt dein Nervensystem.', f: []},
+    {t: 'Im Hier ankommen', p: 'Drück die Füße fest in den Boden. Nenne laut oder leise 5 Dinge, die du siehst, 4, die du hörst, 3, die du spürst.', f: []},
+    {t: 'Dem Körper helfen', p: 'Halte die Hände unter kaltes Wasser oder lege etwas Kühles in den Nacken. Sag dir: „Das ist nur Angst. Ich lasse sie da sein, sie darf vorbeiziehen.“', f: [{k: 'hilfe', kind: 'chips', label: 'Was hat geholfen?', opts: ['Ausatmen', 'Erdung', 'kaltes Wasser', 'Bewegung', 'jemanden anrufen', 'Musik', 'Satz sagen']}]},
+    {t: 'Wie ist es jetzt?', p: 'Die Angst ist vielleicht noch da, aber du hast sie durchgestanden. Das ist stark.', f: [{k: 'staerke_vorher', kind: 'range', label: 'Angst vorher', min: 0, max: 10, def: 8}, {k: 'staerke_nachher', kind: 'range', label: 'Angst jetzt', min: 0, max: 10, def: 5}, {k: 'ausloeser', kind: 'line', label: 'Gab es einen Auslöser?'}]}
+  ], done: 'Du hast die Welle durchgestanden. Jedes Mal lernt dein Körper: Ich bin sicher.'},
+  angsttagebuch: {type: 'angst', group: 'Ängste & Sorgen', title: 'Angst-Tagebuch', ico: 'cloud', sub: 'Befürchtung und Wirklichkeit vergleichen', steps: [
+    {t: 'Die Situation', p: 'Wann und wo kam die Angst?', f: [{k: 'situation', kind: 'text'}, {k: 'staerke', kind: 'range', label: 'Wie stark?', min: 0, max: 10, def: 6}]},
+    {t: 'Der Körper', p: 'Was hast du im Körper gespürt?', f: [{k: 'koerper', kind: 'chips', opts: ['Herzrasen', 'Enge in der Brust', 'Übelkeit', 'Zittern', 'Schwitzen', 'Schwindel', 'Kloß im Hals', 'Atemnot', 'Bauchschmerzen', 'Erstarren']}]},
+    {t: 'Die Befürchtung', p: 'Was genau hast du befürchtet, was passiert? Schreib den schlimmsten Gedanken auf.', f: [{k: 'befuerchtung', kind: 'text', ph: 'z. B. Ich muss mich übergeben und alle sehen es.'}, {k: 'glaube', kind: 'range', label: 'Wie sicher warst du dir?', min: 0, max: 100, def: 80, unit: '%'}]},
+    {t: 'Was hast du getan?', p: 'Ehrlich und ohne Urteil: Wie bist du mit der Angst umgegangen?', f: [{k: 'verhalten', kind: 'chips', opts: ['vermieden', 'geflüchtet', 'ausgehalten', 'abgelenkt', 'Sicherheitsverhalten (z. B. Tabletten, Ausgang im Blick)', 'Hilfe geholt', 'gegrübelt']}]},
+    {t: 'Was ist wirklich passiert?', p: 'Ist die Befürchtung eingetreten? Wie schlimm war es tatsächlich?', f: [{k: 'wirklich', kind: 'text'}, {k: 'lernen', kind: 'line', label: 'Was lerne ich daraus?'}]}
+  ], done: 'Je öfter du Befürchtung und Wirklichkeit vergleichst, desto leiser wird die Angst.'},
+  mutleiter: {type: 'angst', group: 'Ängste & Sorgen', title: 'Mutleiter', ico: 'flag', sub: 'Angst in kleinen Stufen überwinden', steps: [
+    {t: 'Wovor hast du Angst?', p: 'Angst wird kleiner, wenn wir uns ihr Schritt für Schritt stellen, statt sie zu vermeiden. Welche Angst möchtest du angehen?', f: [{k: 'angst', kind: 'text'}]},
+    {t: 'Deine Leiter', p: 'Schreib Situationen von leicht bis schwer auf. Die erste sollte machbar sein, etwa 2 von 10.', f: [{k: 'stufe1', kind: 'line', label: 'Stufe 1 (leicht)'}, {k: 'stufe2', kind: 'line', label: 'Stufe 2'}, {k: 'stufe3', kind: 'line', label: 'Stufe 3'}, {k: 'stufe4', kind: 'line', label: 'Stufe 4'}, {k: 'stufe5', kind: 'line', label: 'Stufe 5 (schwer)'}]},
+    {t: 'So übst du', p: 'Bleib in der Situation, bis die Angst spürbar sinkt, oft nach 10 bis 30 Minuten. Lass Sicherheitsverhalten möglichst weg. Wiederhole eine Stufe, bis sie leicht wird, dann geh zur nächsten. Lob dich für jeden Versuch.', f: [{k: 'start', kind: 'line', label: 'Mit welcher Stufe beginne ich, und wann?'}]}
+  ], done: 'Deine Mutleiter steht. Plane die erste Stufe gern im Kalender ein.'},
+  sorgenzeit: {type: 'angst', group: 'Ängste & Sorgen', title: 'Sorgenzeit', ico: 'book', sub: 'Sorgen parken statt den ganzen Tag wälzen', steps: [
+    {t: 'Sorgen sammeln', p: 'Schreib alle Sorgen auf, die dich gerade beschäftigen. Hier sind sie gut aufgehoben.', f: [{k: 'sorgen', kind: 'text', big: true}]},
+    {t: 'Kann ich etwas tun?', p: 'Geh die Sorgen durch. Bei welchen kannst du etwas tun? Was ist der nächste kleine Schritt?', f: [{k: 'schritte', kind: 'text', ph: 'Sorge → nächster Schritt'}]},
+    {t: 'Loslassen, was ich nicht ändern kann', p: 'Für den Rest: Stell dir vor, du legst diese Sorgen in eine Kiste und stellst sie ins Regal. Du darfst sie morgen wieder anschauen.', f: [{k: 'satz', kind: 'chips', opts: ['Ich kann nicht alles kontrollieren.', 'Ich kümmere mich darum, wenn es so weit ist.', 'Ich vertraue darauf, dass ich damit umgehen kann.', 'Jetzt ist jetzt.']}, {k: 'zeit', kind: 'line', label: 'Meine feste Sorgenzeit morgen (15 Minuten)', ph: 'z. B. 18:00 Uhr'}]}
+  ], done: 'Deine Sorgen sind geparkt. Wenn sie tagsüber kommen, sag ihnen: Später, in meiner Sorgenzeit.'},
+  gruebeln: {type: 'angst', group: 'Ängste & Sorgen', title: 'Grübelstopp', ico: 'cloud', sub: 'Aus dem Gedankenkarussell aussteigen', steps: [
+    {t: 'Worüber kreist du?', p: 'Benenne das Thema in einem Satz.', f: [{k: 'thema', kind: 'line'}]},
+    {t: 'Lösen oder Kreisen?', p: 'Hast du in den letzten 10 Minuten eine Lösung gefunden oder dich besser gefühlt? Wenn nicht, ist es Grübeln, und Grübeln hilft nicht.', f: [{k: 'art', kind: 'chips', opts: ['Ich komme zu einer Lösung', 'Ich drehe mich im Kreis', 'Ich frage immer „Warum?“', 'Ich male mir Szenarien aus']}]},
+    {t: 'Eine bessere Frage', p: 'Ersetze „Warum?“ durch „Was kann ich jetzt tun?“ oder „Was brauche ich gerade?“', f: [{k: 'frage', kind: 'text'}]},
+    {t: 'Aufmerksamkeit umlenken', p: 'Gib deinem Kopf etwas anderes zu tun, etwas mit den Sinnen oder dem Körper.', f: [{k: 'umlenken', kind: 'chips', opts: ['Spaziergang', 'Musik', 'Duschen', 'Aufräumen', 'Kochen', 'jemanden anrufen', 'Atemkreis', 'Malen', 'Tanzen']}]}
+  ], done: 'Gedanken sind wie Wolken. Du musst nicht jeder hinterherlaufen.'},
+  annehmen: {type: 'angst', group: 'Ängste & Sorgen', title: 'Angst annehmen', ico: 'heart', sub: 'Raum geben statt bekämpfen (ACT)', steps: [
+    {t: 'Benennen', p: 'Sag dir: „Ich bemerke, dass gerade Angst da ist.“ Allein das Benennen schafft etwas Abstand.', f: [{k: 'gefuehl', kind: 'chips', opts: FEELINGS}]},
+    {t: 'Im Körper finden', p: 'Wo sitzt das Gefühl? Wenn es eine Form, Farbe oder Größe hätte, wie sähe es aus?', f: [{k: 'form', kind: 'line', ph: 'z. B. ein grauer Stein im Bauch'}]},
+    {t: 'Raum geben', p: 'Atme in diese Stelle hinein, als würdest du um das Gefühl herum Platz machen. Du musst es nicht mögen. Lass es nur da sein.', f: []},
+    {t: 'Gedanken entschärfen', p: 'Nimm deinen Angstgedanken und setze davor: „Ich habe den Gedanken, dass …“ Merkst du, wie er etwas leiser wird?', f: [{k: 'gedanke', kind: 'line', label: 'Ich habe den Gedanken, dass …'}]},
+    {t: 'Trotzdem losgehen', p: 'Was ist dir wichtig, auch wenn die Angst da ist? Welcher kleine Schritt in diese Richtung ist heute möglich?', f: [{k: 'wert', kind: 'chips', opts: ['Verbindung', 'Freiheit', 'Liebe', 'Mut', 'Gesundheit', 'Familie', 'Freude', 'Wachstum', 'Ehrlichkeit']}, {k: 'schritt', kind: 'line', label: 'Mein kleiner Schritt'}]}
+  ], done: 'Du hast der Angst Raum gegeben, ohne dich von ihr steuern zu lassen.'},
+  phobie: {type: 'angst', group: 'Ängste & Sorgen', title: 'Woher kommt meine Angst?', ico: 'people', sub: 'Den Ursprung einer Phobie verstehen', steps: [
+    {t: 'Bevor du beginnst', p: 'Diese Übung kann alte Erinnerungen berühren. Geh nur so weit, wie es sich gut anfühlt. Wenn es zu viel wird, hör auf und mach die Übung „Akute Angst“. Phobien lassen sich mit therapeutischer Unterstützung, vor allem Konfrontationstherapie, sehr gut behandeln.', f: []},
+    {t: 'Wovor hast du Angst?', p: 'Beschreibe deine Angst und wie sie dein Leben einschränkt.', f: [{k: 'angst', kind: 'text', ph: 'z. B. Ich habe extreme Angst, mich zu übergeben oder andere dabei zu sehen.'}, {k: 'vermeiden', kind: 'line', label: 'Was vermeidest du deshalb?'}]},
+    {t: 'Die erste Erinnerung', p: 'Wann hat die Angst angefangen? Gibt es eine Szene, die dir einfällt? Ein paar Stichworte reichen.', f: [{k: 'erinnerung', kind: 'text', ph: 'z. B. Ich habe als Kind gesehen, wie ein Familienmitglied betrunken im Garten erbrochen hat.'}, {k: 'alter', kind: 'line', label: 'Wie alt warst du ungefähr?'}]},
+    {t: 'Das Kind von damals', p: 'Was hat das Kind damals gefühlt? Was hätte es gebraucht, und was hat ihm gefehlt?', f: [{k: 'gefuehl', kind: 'chips', opts: ['Ekel', 'Schreck', 'Hilflosigkeit', 'Scham', 'Angst um die Person', 'allein gelassen', 'Kontrollverlust']}, {k: 'brauchte', kind: 'chips', label: 'Es hätte gebraucht', opts: ['Schutz', 'Erklärung', 'jemanden, der es wegbringt', 'Trost', 'Sicherheit', 'Halt']}]},
+    {t: 'Dein erwachsenes Ich kommt dazu', p: 'Stell dir vor, du gehst als die Erwachsene von heute in diese Szene. Du nimmst das Kind an die Hand, bringst es an einen sicheren Ort und erklärst ihm, was passiert ist. Was sagst du ihm?', f: [{k: 'erwachsene', kind: 'text', big: true}]},
+    {t: 'Was du heute weißt', p: 'Was weißt du heute, was das Kind damals nicht wissen konnte?', f: [{k: 'wissen', kind: 'text', ph: 'z. B. Erbrechen ist unangenehm, aber nicht gefährlich. Die Person war krank vom Alkohol. Das war nicht meine Verantwortung.'}]},
+    {t: 'Nächster Schritt', p: 'Verstehen ist der erste Schritt. Der zweite ist, der Angst in kleinen Stufen zu begegnen.', f: [{k: 'naechstes', kind: 'chips', opts: ['Mutleiter anlegen', 'mit einer Therapeutin sprechen', 'mit einer Vertrauensperson reden', 'erstmal nur nachspüren']}]}
+  ], done: 'Du hast deinem jüngeren Ich heute etwas gegeben, das ihm damals gefehlt hat.'},
+  verlust: {type: 'beziehung', group: 'Verlust & Trauer', title: 'Verlustangst', ico: 'link', sub: 'Wenn die Angst, jemanden zu verlieren, groß wird', steps: [
+    {t: 'Was ist passiert?', p: 'Was hat die Verlustangst gerade ausgelöst? Partner, Familie, Freundschaft?', f: [{k: 'situation', kind: 'text'}, {k: 'person', kind: 'chips', opts: ['Partner', 'Mutter', 'Vater', 'Kind', 'Geschwister', 'Freundin', 'Haustier']}]},
+    {t: 'Das Angst-Szenario', p: 'Vervollständige den Satz: „Ich habe Angst, dass …“', f: [{k: 'angst', kind: 'text'}]},
+    {t: 'Alt oder neu?', p: 'Kennst du dieses Gefühl von früher? Wann hast du dich schon einmal verlassen oder unsicher gebunden gefühlt?', f: [{k: 'frueher', kind: 'text'}]},
+    {t: 'Was heute anders ist', p: 'Damals warst du klein und abhängig. Heute bist du erwachsen. Was hast du heute, was du damals nicht hattest?', f: [{k: 'heute', kind: 'chips', opts: ['eigene Kraft', 'Freundinnen', 'Erfahrung', 'eigenes Einkommen', 'Wissen über mich', 'die Fähigkeit, mich zu trösten', 'Hilfe holen können']}]},
+    {t: 'Sichere Basis in dir', p: 'Leg eine Hand aufs Herz. Was sagt die liebevolle Erwachsene in dir zu dem ängstlichen Teil?', f: [{k: 'satz', kind: 'text', ph: 'z. B. Ich bin da. Ich verlasse dich nicht. Egal was passiert, du hast mich.'}, {k: 'tun', kind: 'line', label: 'Was gebe ich mir jetzt?'}]}
+  ], done: 'Die wichtigste Bindung, die du stärken kannst, ist die zu dir selbst.'},
+  allein: {type: 'beziehung', group: 'Verlust & Trauer', title: 'Angst vor dem Alleinsein', ico: 'heart', sub: 'Alleinsein ist nicht Einsamkeit', steps: [
+    {t: 'Wann kommt die Angst?', p: 'In welchen Momenten ist die Angst vor dem Alleinsein besonders stark?', f: [{k: 'wann', kind: 'chips', opts: ['abends', 'am Wochenende', 'nach Streit', 'wenn er/sie weg ist', 'an Feiertagen', 'beim Gedanken an die Zukunft', 'wenn es still wird']}, {k: 'situation', kind: 'line'}]},
+    {t: 'Was bedeutet allein für dich?', p: 'Was befürchtest du, wenn du allein bist?', f: [{k: 'bedeutung', kind: 'chips', opts: ['verlassen werden', 'nicht liebenswert sein', 'hilflos sein', 'die Stille', 'meinen Gedanken ausgeliefert sein', 'im Alter allein sein', 'niemand merkt, wenn etwas passiert']}]},
+    {t: 'Wer ist da?', p: 'Auch wenn es sich anders anfühlt: Wer ist in deinem Leben, an wen kannst du dich wenden?', f: [{k: 'menschen', kind: 'text'}]},
+    {t: 'Allein, aber nicht verlassen', p: 'Plane dir eine kleine Zeit allein mit etwas Schönem: ein Bad, ein Café, ein Spaziergang. So lernt dein Nervensystem, dass Alleinsein auch sicher und nährend sein kann.', f: [{k: 'plan', kind: 'line', label: 'Meine schöne Zeit mit mir'}]}
+  ], done: 'Du bist dir selbst die treueste Begleiterin.'},
+  trauer: {type: 'beziehung', group: 'Verlust & Trauer', title: 'Trauer begleiten', ico: 'candle', sub: 'Wenn ein geliebter Mensch fehlt', steps: [
+    {t: 'Um wen trauerst du?', p: 'Trauer ist Liebe, die keinen Ort mehr hat. Sie kommt in Wellen, und jede Welle ist erlaubt.', f: [{k: 'person', kind: 'line'}, {k: 'gefuehle', kind: 'chips', opts: ['traurig', 'leer', 'wütend', 'schuldig', 'dankbar', 'erleichtert', 'taub', 'sehnsüchtig']}]},
+    {t: 'Was vermisst du?', p: 'Was fehlt dir am meisten?', f: [{k: 'vermissen', kind: 'text'}]},
+    {t: 'Ein Brief', p: 'Schreib der Person, was du ihr noch sagen möchtest. Danke, Entschuldigung, Wut, Liebe, alles darf hinein.', f: [{k: 'brief', kind: 'text', big: true}]},
+    {t: 'Was bleibt', p: 'Was von diesem Menschen lebt in dir weiter? Eine Eigenschaft, ein Satz, eine Erinnerung?', f: [{k: 'bleibt', kind: 'text'}]},
+    {t: 'Ein kleines Ritual', p: 'Zünde eine Kerze an, schau ein Foto an, besuche einen Ort, der euch verbindet, oder koch ihr Lieblingsessen.', f: [{k: 'ritual', kind: 'line'}]}
+  ], done: 'Deine Trauer zeigt, wie sehr du lieben kannst. Sei heute besonders sanft mit dir.'},
+  tod: {type: 'angst', group: 'Verlust & Trauer', title: 'Angst vor dem Sterben', ico: 'star', sub: 'Mit der Endlichkeit Frieden finden', steps: [
+    {t: 'Ein wichtiger Hinweis', p: 'Diese Übung ist für die Angst vor dem Sterben. Wenn du gerade daran denkst, dir selbst etwas anzutun, ruf bitte die Telefonseelsorge an: 0800 111 0 111, kostenlos und rund um die Uhr. Oder tippe oben auf SOS.', f: []},
+    {t: 'Was genau macht Angst?', p: 'Angst vor dem Tod hat oft mehrere Teile.', f: [{k: 'teile', kind: 'chips', opts: ['Schmerzen', 'Leiden', 'die Ungewissheit', 'das Nichts danach', 'andere zurücklassen', 'Kontrollverlust', 'allein sterben', 'nicht gelebt zu haben', 'andere zu verlieren']}]},
+    {t: 'Wann kommt sie?', p: 'In welchen Momenten ist die Angst da? Bei Körpersymptomen, nachts, nach Nachrichten?', f: [{k: 'wann', kind: 'text'}]},
+    {t: 'Was gibt dir Halt?', p: 'Menschen finden Halt in ganz Verschiedenem.', f: [{k: 'halt', kind: 'chips', opts: ['Glaube', 'Spiritualität', 'Natur', 'Menschen, die ich liebe', 'was ich weitergebe', 'der Kreislauf des Lebens', 'der Gedanke an Frieden', 'Gelassenheit']}]},
+    {t: 'Wofür lebe ich?', p: 'Die Endlichkeit kann uns zeigen, was wirklich zählt. Was ist dir wichtig? Was möchtest du nicht aufschieben?', f: [{k: 'wichtig', kind: 'text'}, {k: 'heute', kind: 'line', label: 'Ein kleiner Schritt dahin, heute'}]}
+  ], done: 'Weil das Leben endlich ist, ist es kostbar. Du darfst es heute ein bisschen mehr leben.'}
 };
+
+
+/* ---------- Themen ---------- */
+const TOPICS = [['selbstwert', 'Selbstwert & Selbstzweifel'], ['mitgefuehl', 'Selbstmitgefühl'], ['beziehung', 'Beziehung & Bindung'], ['verlust', 'Verlustangst'], ['allein', 'Angst vor dem Alleinsein'], ['angst', 'Ängste & Phobien'], ['panik', 'Panik & innere Unruhe'], ['sorgen', 'Sorgen & Grübeln'], ['trauer', 'Trauer'], ['tod', 'Angst vor dem Sterben'], ['familie', 'Familie'], ['stress', 'Stress & Arbeit'], ['schlaf', 'Schlaf'], ['essen', 'Essen'], ['koerper', 'Körper & Zyklus']];
+const TOPIC_EX = {selbstwert: ['staerken', 'kritiker'], mitgefuehl: ['pause', 'brief'], beziehung: ['bindung', 'team'], verlust: ['verlust', 'bindung'], allein: ['allein', 'pause'], angst: ['angsttagebuch', 'mutleiter', 'phobie'], panik: ['panik', 'erden'], sorgen: ['sorgenzeit', 'gruebeln', 'annehmen'], trauer: ['trauer', 'pause'], tod: ['tod', 'annehmen'], familie: ['familie', 'team'], stress: ['erden', 'gedanke', 'koerper'], schlaf: ['koerper', 'sorgenzeit'], essen: ['essdruck'], koerper: ['koerper']};
+function myTopics() { const d = S.set.dayTopics; return d && d.day === today() && d.topics.length ? d.topics : (S.set.topics || []); }
+function recommended(n = 4) {
+  const t = myTopics(), out = [];
+  t.forEach(k => (TOPIC_EX[k] || []).forEach(x => !out.includes(x) && out.push(x)));
+  ['staerken', 'pause'].forEach(x => !out.includes(x) && out.push(x));
+  return out.slice(0, n);
+}
+const topicName = k => (TOPICS.find(t => t[0] === k) || [k, k])[1];
 
 /* ---------- Auswahlfelder mit Mehrfachauswahl und eigenen Antworten ---------- */
 function chipHTML(k, opts, sel = [], single = false) {
@@ -336,6 +422,8 @@ V.heute = () => {
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${part === 'morgen' ? 'Dein Morgen' : part === 'tag' ? 'Dein Tag' : 'Dein Abend'}</h2><small>${steps.filter(s => s[2]).length} von ${steps.length}</small></div>
     <div class="path">${steps.map(([l, go, done]) => `<button class="pstep ${done ? 'done' : ''}" data-go="${go}"><i></i><span>${l}</span></button>`).join('')}</div>
     ${ci && ci.data.mood <= 2 ? '<p class="note">Heute ist es schwer. Magst du dir die <a href="#ex-pause">Selbstmitgefühls-Pause</a> schenken? Alles andere darf warten.</p>' : ''}</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><small>Für dich heute</small><button class="x" data-go="ankommen">Themen ändern</button></div>${myTopics().length ? `<p class="mute" style="margin:.2em 0 8px;font-size:14px">${myTopics().map(topicName).join(' · ')}</p>` : ''}
+    <div class="path">${recommended(3).map(k => `<button class="pstep" data-go="ex-${k}"><i style="border-color:var(--apri)"></i><span>${EX[k].title}<br><small style="font-weight:400" class="mute">${EX[k].sub}</small></span></button>`).join('')}</div></div>
   <div class="card tint"><small>Dein Fokus heute</small>
     ${dayGoals.length ? dayGoals.map(g => `<label class="check"><input type="checkbox" data-goal="${g.id}" ${g.data.done ? 'checked' : ''}> ${esc(g.data.text)}</label>`).join('') : '<p style="margin:.3em 0"><a href="#ziele">Was ist dir heute wichtig? Setz dir ein kleines Tagesziel.</a></p>'}
     ${focus ? `<p style="margin-top:10px"><b>Arbeite heute ein Stück an:</b> ${esc(focus.data.text)}${focus.data.schritt ? `<br><small>Nächster Schritt: ${esc(focus.data.schritt)}</small>` : ''}</p>` : ''}
@@ -343,6 +431,7 @@ V.heute = () => {
   ${plans.length ? `<div class="card"><small>Heute geplant</small>${plans.map(p => `<label class="check"><input type="checkbox" data-plan="${p.id}" ${p.data.done ? 'checked' : ''}> ${p.data.time ? esc(p.data.time) + ' · ' : ''}${esc(p.data.title)}</label>`).join('')}</div>` : ''}
   <div class="card"><small>Gönn dir</small><h3 style="margin:.2em 0">${esc(idea[1])}</h3><div class="row"><button class="btn ghost" data-plan-idea="${esc(idea[1])}">In den Kalender</button><a class="btn ghost" href="#rituale">Mehr Ideen</a></div></div>
   <div class="card tint"><small>Satz für heute</small><h2 style="margin:.2em 0 0">${esc(seedPick(AFFIRM))}</h2></div>
+  ${window.Cards ? (() => { const ci2 = Cards.draw(1, 'tag' + t + (S.set.birth || ''))[0], c = Cards.C[ci2]; return `<button class="card tcardrow" data-go="astro-legung"><div style="width:64px;flex:none">${Cards.svg(ci2)}</div><div><small>Deine Karte für heute</small><h3 style="margin:.15em 0">${c[1]}</h3><span class="mute" style="font-size:14px">${c[3]}</span></div></button>`; })() : ''}
   ${cyc ? `<div class="card"><small>Dein Zyklus</small><p style="margin:.2em 0"><b>${cyc.phase}</b>: ${cyc.tip}</p></div>` : ''}
   ${S.set.apiKey ? `<div class="card"><small>Persönlicher Impuls von der KI</small><div id="kiDay" class="ai">${kiToday ? md(kiToday.data.text) : ''}</div>${kiToday ? '' : '<button class="btn full" id="kiDayGo">Impuls für heute holen</button>'}</div>` : ''}
   <div class="grid">
@@ -364,7 +453,8 @@ V.checkin = () => {
   return `${back('heute', 'Heute')}<h1>Check-in</h1><p class="mute">Ohne richtig oder falsch. Nur ein ehrlicher Blick.</p>
 <div class="card"><h3>Stimmung</h3><div class="faces" data-k="mood">${MOODS.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div></div>
 <div class="card"><h3>Energie</h3><div class="faces" data-k="energy">${ENERGY.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div>
-<label class="f">Anspannung / Stress: <span id="stressV">3</span> von 10</label><input type="range" id="stress" min="0" max="10" value="3"></div>
+<label class="f">Anspannung / Stress: <span id="stressV">3</span> von 10</label><input type="range" id="stress" min="0" max="10" value="3">
+<label class="f">Angst / Sorgen: <span id="angstV">2</span> von 10</label><input type="range" id="angst" min="0" max="10" value="2"></div>
 <div class="card"><h3>Gefühle</h3>${chipHTML('feel', FEELINGS)}</div>
 <div class="card"><h3>Schlaf</h3><label class="f">Dauer: <span id="sleepV">7</span> Stunden</label><input type="range" id="sleep" min="0" max="12" step="0.5" value="7">
 <label class="f">Wie war der Schlaf?</label>${chipHTML('sleepq', SLEEPQ)}</div>
@@ -377,12 +467,12 @@ ${c ? `<p class="note" style="margin-top:12px">Zyklustag ${c.day}, ${c.phase}. B
 V.checkin.bind = root => {
   bindChips(root); bindMics(root);
   root.querySelectorAll('.faces').forEach(f => f.addEventListener('click', e => { const b = e.target.closest('.face'); if (!b) return; f.querySelectorAll('.face').forEach(x => x.classList.toggle('on', x === b)); }));
-  ['stress', 'sleep'].forEach(id => { const i = $('#' + id); i.oninput = () => $('#' + id + 'V').textContent = i.value; });
+  ['stress', 'sleep', 'angst'].forEach(id => { const i = $('#' + id); i.oninput = () => $('#' + id + 'V').textContent = i.value; });
   $('#saveCI').onclick = async () => {
     const pick = k => { const b = root.querySelector(`.faces[data-k="${k}"] .face.on`); return b ? +b.dataset.v : null; };
     const mood = pick('mood'), energy = pick('energy');
     if (!mood || !energy) return toast('Wähle noch Stimmung und Energie.');
-    await saveEntry('checkin', {mood, energy, stress: +$('#stress').value, sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), feel: chipsVal(root, 'feel'), body: chipsVal(root, 'body'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes'), note: $('#note').value.trim()});
+    await saveEntry('checkin', {mood, energy, stress: +$('#stress').value, angst: +$('#angst').value, sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), feel: chipsVal(root, 'feel'), body: chipsVal(root, 'body'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes'), note: $('#note').value.trim()});
     const wasBack = S.forDay; S.forDay = null;
     celebrate(mood <= 2 ? 'Danke für deine Ehrlichkeit. Magst du dir eine kleine Übung gönnen?' : 'Gespeichert. Schön, dass du hingeschaut hast.');
     go(wasBack ? 'kalender' : mood <= 2 ? 'uebungen' : 'heute');
@@ -427,9 +517,10 @@ function bindJournal(root, modus) {
 V.uebungen = () => {
   const groups = {};
   Object.entries(EX).forEach(([k, x]) => (groups[x.group] = groups[x.group] || []).push([k, x]));
-  const order = ['Selbstmitgefühl', 'Selbstwert', 'Innere Anteile', 'Gedanken', 'Beziehung', 'Systemisch', 'Essen & Körper', 'Achtsamkeit'];
+  const order = ['Selbstmitgefühl', 'Selbstwert', 'Innere Anteile', 'Ängste & Sorgen', 'Verlust & Trauer', 'Gedanken', 'Beziehung', 'Systemisch', 'Essen & Körper', 'Achtsamkeit'];
   return `<h1>Übungen</h1><p class="mute">Selbstwert und Selbstmitgefühl stehen ganz oben, weil sie das Fundament sind.</p>
   <div class="card tint"><label class="check" style="margin:0"><input type="checkbox" id="talk" ${S.set.talk ? 'checked' : ''}> <b>Gesprächsmodus</b></label><small>Juji liest dir die Fragen vor und du antwortest per Sprache.</small></div>
+  <h3 style="margin-top:18px">Für dich empfohlen</h3><p class="mute" style="margin-top:0">${myTopics().length ? 'Passend zu: ' + myTopics().map(topicName).join(', ') : 'Wähle deine Themen beim Ankommen, dann passt Juji die Vorschläge an.'}</p><div class="grid">${recommended(4).map(k => `<button class="tile" data-go="ex-${k}">${I[EX[k].ico]}<b>${EX[k].title}</b><span>${EX[k].sub}</span></button>`).join('')}</div>
   ${order.filter(g => groups[g]).map(g => `<h3 style="margin-top:18px">${g}</h3><div class="grid">${groups[g].map(([k, x]) => `<button class="tile" data-go="ex-${k}">${I[x.ico]}<b>${x.title}</b><span>${x.sub}</span></button>`).join('')}${g === 'Achtsamkeit' ? `<button class="tile" data-go="atmen">${I.wind}<b>Atemkreis</b><span>Mit Klängen, ein 4, aus 6</span></button><button class="tile" data-go="rituale">${I.candle}<b>Rituale</b><span>Kerze, Bad, Feuer, Mond</span></button>` : ''}</div>`).join('')}`;
 };
 V.uebungen.bind = () => { $('#talk').onchange = async e => { S.set.talk = e.target.checked; await saveSet(); toast(S.set.talk ? 'Gesprächsmodus an.' : 'Gesprächsmodus aus.'); }; };
@@ -697,7 +788,7 @@ function stats(days = 30) {
   const sleepOn = ds => avg(ds.flatMap(d => ciDay(d).map(e => e.data.sleep)));
   const byPhase = {}; if (!S.set.cycleOff) ci.forEach(e => { const p = phaseOf(e.day); if (p) (byPhase[p] = byPhase[p] || []).push(e.data.mood); });
   return {es, ci, food,
-    mood: avg(ci.map(e => e.data.mood)), energy: avg(ci.map(e => e.data.energy)), stress: avg(ci.map(e => e.data.stress)),
+    mood: avg(ci.map(e => e.data.mood)), energy: avg(ci.map(e => e.data.energy)), stress: avg(ci.map(e => e.data.stress)), angst: avg(ci.filter(e => e.data.angst != null).map(e => e.data.angst)), angstHiSleep: avg(ci.filter(e => e.data.angst >= 6).map(e => e.data.sleep)), angstLoSleep: avg(ci.filter(e => e.data.angst != null && e.data.angst < 6).map(e => e.data.sleep)),
     feel: count(ci.map(e => e.data.feel || []).concat(es.filter(e => e.data.gefuehle).map(e => e.data.gefuehle))),
     themes: count(ci.map(e => e.data.themes || []).concat(es.filter(e => e.data.themen).map(e => e.data.themen))),
     traps: count(es.filter(e => e.data.fallen).map(e => e.data.fallen)), triggers: count(es.filter(e => e.data.ausloeser).map(e => e.data.ausloeser)),
@@ -721,6 +812,7 @@ V.muster = () => {
   const rew = st.eatWhy.filter(([k]) => ['Stress', 'Belohnung', 'Trost', 'Langeweile', 'Müdigkeit'].includes(k));
   if (rew.length) hints.push(`Gefühlsessen taucht auf: ${rew.map(([k, v]) => `${esc(k)} (${v}×)`).join(', ')}. Die Übung <a href="#ex-essdruck">„Wenn der Süßhunger kommt“</a> kann helfen, kurz innezuhalten.`);
   if (st.byPhase.length > 1) hints.push('Stimmung nach Zyklusphase: ' + st.byPhase.map(([p, a, n]) => `${p} ${a.toFixed(1)} (${n}×)`).join(', ') + '.');
+  if (st.angstHiSleep != null && st.angstLoSleep != null && Math.abs(st.angstHiSleep - st.angstLoSleep) >= .7) hints.push(`An Tagen mit viel Angst hattest du im Schnitt ${st.angstHiSleep.toFixed(1)} Stunden geschlafen, an ruhigeren Tagen ${st.angstLoSleep.toFixed(1)}.`);
   if (st.traps[0]) hints.push(`Deine häufigste Denkfalle ist „${esc(st.traps[0][0])}“. Gut, sie zu kennen: Dann fällt sie dir schneller auf.`);
   if (st.impulses[0]) hints.push(`In Beziehungsmomenten taucht oft der Impuls „${esc(st.impulses[0][0])}“ auf, meist mit dem Bedürfnis nach ${esc(st.needs[0] ? st.needs[0][0] : '…')}.`);
   const lastAI = S.entries.find(e => e.type === 'ki' && e.data.art !== 'tag');
@@ -728,7 +820,7 @@ V.muster = () => {
   <div class="card"><h3>Stimmung, Energie & Süßes, 14 Tage</h3><div class="bars">${bars}</div>
   <div class="legend"><span><i style="background:var(--sage)"></i>Stimmung</span><span><i style="background:var(--apri)"></i>Energie</span><span><i style="background:var(--rose)"></i>viel Süßes</span></div>
   <div class="row mute" style="font-size:13px;justify-content:space-between"><span>${fmtDay(days[0])}</span><span>heute</span></div></div>
-  <div class="grid"><div class="card"><small>Ø Stimmung</small><h2>${st.mood ? st.mood.toFixed(1) : '–'}<small> / 5</small></h2></div><div class="card"><small>Ø Stress</small><h2>${st.stress != null ? st.stress.toFixed(1) : '–'}<small> / 10</small></h2></div></div>
+  <div class="grid"><div class="card"><small>Ø Stimmung</small><h2>${st.mood ? st.mood.toFixed(1) : '–'}<small> / 5</small></h2></div><div class="card"><small>Ø Stress</small><h2>${st.stress != null ? st.stress.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Angst</small><h2>${st.angst != null ? st.angst.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Energie</small><h2>${st.energy ? st.energy.toFixed(1) : '–'}<small> / 5</small></h2></div></div>
   <div class="card"><h3>Was dir auffallen könnte</h3>${hints.length ? hints.map(h => `<p>· ${h}</p>`).join('') : '<p class="mute">Nach ein paar Einträgen zeigen sich hier erste Zusammenhänge.</p>'}</div>
   <div class="card"><h3>Häufig</h3><label class="f">Gefühle</label>${topTags(st.feel)}<label class="f">Themen</label>${topTags(st.themes)}<label class="f">Schlaf</label>${topTags(st.sleepq)}<label class="f">Körper</label>${topTags(st.body)}<label class="f">Warum ich esse</label>${topTags(st.eatWhy)}
   <label class="f">Denkfallen</label>${topTags(st.traps)}<label class="f">Auslöser in Beziehungen</label>${topTags(st.triggers)}<label class="f">Meine Impulse</label>${topTags(st.impulses)}<label class="f">Bedürfnisse darunter</label>${topTags(st.needs)}</div>
@@ -741,8 +833,8 @@ V.muster.bind = () => { const b = $('#aiGo'); if (b) b.onclick = () => runAI('mu
 
 /* ---------- KI ---------- */
 const SYSTEM = `Du bist eine warme, fachlich fundierte Begleiterin in einer persönlichen, ganzheitlichen Selbstreflexions-App namens Juji. Du schreibst auf Deutsch, in einfacher, herzlicher Sprache und duzt die Person.
-Fachlicher Hintergrund: Kognitive Verhaltenstherapie (Denkfallen), Compassion Focused Therapy und Selbstmitgefühl nach Kristin Neff, Schematherapie (innere Kritikerin, verletztes Kind, gesunde Erwachsene), Bindungstheorie (ängstliche und vermeidende Muster, Protest- und Rückzugsverhalten), systemische Ansätze (Kreisläufe in Beziehungen, zirkuläre Fragen, Inneres Team, Familienregeln), Achtsamkeit, ACT, Wenn-dann-Pläne, Wissen über Zyklusphasen und emotionales Essen.
-Hauptfokus der Person: Selbstwert und Selbstmitgefühl stärken, Beziehungs- und Bindungsmuster verstehen, Stress und Selbstzweifel, gesunde Gewohnheiten (Schlaf, Bewegung, Essen ohne Belohnungsmuster).
+Fachlicher Hintergrund: Kognitive Verhaltenstherapie (Denkfallen, Konfrontation, Angstkreislauf, Sicherheitsverhalten), Compassion Focused Therapy und Selbstmitgefühl nach Kristin Neff, Schematherapie (innere Kritikerin, verletztes Kind, gesunde Erwachsene), Bindungstheorie (ängstliche und vermeidende Muster, Protest- und Rückzugsverhalten), systemische Ansätze (Kreisläufe in Beziehungen, zirkuläre Fragen, Inneres Team, Familienregeln), Achtsamkeit, ACT, Wenn-dann-Pläne, Wissen über Zyklusphasen und emotionales Essen.
+Hauptfokus der Person: Selbstwert und Selbstmitgefühl stärken. Weitere mögliche Themen (siehe Kontext): Beziehungs- und Bindungsmuster, Verlustangst, Angst vor dem Alleinsein, Trauer, Ängste und Phobien (z. B. Emetophobie) und ihr Ursprung, Panik, Grübeln, Angst vor dem Sterben, Stress und Selbstzweifel, gesunde Gewohnheiten (Schlaf, Bewegung, Essen ohne Belohnungsmuster).
 Ganzheitlich denken: Verbinde Körper (Schlaf, Zyklus, Essen, Bewegung), Gefühle, Gedanken, Beziehungen und Ziele miteinander und zeige, wie sie sich gegenseitig beeinflussen.
 Regeln:
 - Keine Diagnosen. Muster als vorsichtige Hypothesen formulieren ("Mir fällt auf…", "Es könnte sein, dass…"), mit konkreten Beobachtungen aus den Einträgen belegen (Datum oder Situation).
@@ -761,6 +853,7 @@ function compact(e) {
 function context() {
   const parts = [];
   const c = birthChart(); if (c) parts.push('Horoskop: ' + Object.entries(c.signs).map(([k, v]) => `${k} in ${v}`).join(', ') + '.');
+  if (myTopics().length) parts.push('Meine Themen gerade: ' + myTopics().map(topicName).join(', ') + '. Selbstwert ist mein Hauptthema.');
   parts.push(`Heute: ${fmtLong(today())}, Mondphase ${moon().name}${window.Astro ? ', Mond in ' + Astro.moonToday() : ''}.`);
   const cy = !S.set.cycleOff && cycleInfo(); if (cy) parts.push(`Zyklus: Tag ${cy.day}, ${cy.phase}, Ø Länge ${cy.len} Tage.`);
   if (S.set.contra && S.set.contra.length) parts.push('Verhütung: ' + S.set.contra.join(', ') + '.');
@@ -839,7 +932,7 @@ V.astro = () => {
   if (c && !S.set.birthTime) { const a = Astro.chart({date: S.set.birth, time: '00:01', tz: (S.set.place || {}).tz}), b = Astro.chart({date: S.set.birth, time: '23:59', tz: (S.set.place || {}).tz}); if (a.signs.Mond !== b.signs.Mond) moonAlt = `Ohne Geburtszeit ist der Mond unsicher: ${a.signs.Mond} oder ${b.signs.Mond}.`; }
   const role = k => c && c.signs[k] ? `<div class="card"><small>${Astro.ROLE[k][0]}</small><h2 style="margin:.15em 0">${k} in ${c.signs[k]}</h2><p>${Astro.ROLE[k][1](c.signs[k])}</p>${k === 'Mond' && moonAlt ? `<p class="note">${moonAlt}</p>` : ''}</div>` : '';
   const domEl = c ? c.elements.slice().sort((a, b) => b[1] - a[1])[0][0] : null;
-  return `${back('ich', 'Ich')}<h1>Sterne & Zahlen</h1><p class="note">Ein spielerischer Bereich zum Nachspüren und Inspirieren. Keine Wissenschaft und keine Vorhersage, sondern Einladungen, dich selbst aus einem anderen Blickwinkel zu betrachten.</p>
+  return `${back('ich', 'Ich')}<h1>Sterne & Zahlen</h1>${astroTabs('astro')}<p class="note">Ein spielerischer Bereich zum Nachspüren und Inspirieren. Keine Wissenschaft und keine Vorhersage, sondern Einladungen, dich selbst aus einem anderen Blickwinkel zu betrachten.</p>
   <div class="card"><div class="row">${moonSVG(m.age)}<div><small>Mond heute</small><h2 style="margin:0">${m.name}</h2><small>${m.lit} % beleuchtet${mt ? ' · im ' + mt : ''}</small></div></div>${mt ? `<p>${Astro.MOONDAY[mt]}</p>` : ''}<p><b>Kleines Ritual:</b> ${m.ritual} <a href="#ritual-mond">Zum Mond-Ritual</a></p></div>
   <div class="grid"><div class="card"><small>${S.set.birth ? 'Deine Tageszahl' : 'Tageszahl'}</small><h2>${dn}</h2><p style="font-size:14.5px">${DAYNUM[dn] || ''}</p></div>${S.set.birth ? `<div class="card"><small>Lebenszahl</small><h2>${lifeNum(S.set.birth)}</h2><p style="font-size:14.5px">${NUMS[lifeNum(S.set.birth)]}</p></div>` : ''}</div>
   ${c ? `<h2 style="margin-top:20px">Dein Geburtshoroskop</h2>
@@ -854,7 +947,7 @@ V.astro = () => {
 };
 
 /* ---------- Verlauf ---------- */
-const TYPE_N = {checkin: 'Check-in', gedanke: 'Gedankentagebuch', selbst: 'Selbstwert & Mitgefühl', beziehung: 'Beziehung & System', achtsam: 'Achtsamkeit', journal: 'Journal', essen: 'Essen', zyklus: 'Zyklus', ki: 'KI', plan: 'Plan'};
+const TYPE_N = {angst: 'Ängste & Sorgen', ankommen: 'Ankommen', legung: 'Kartenlegung', checkin: 'Check-in', gedanke: 'Gedankentagebuch', selbst: 'Selbstwert & Mitgefühl', beziehung: 'Beziehung & System', achtsam: 'Achtsamkeit', journal: 'Journal', essen: 'Essen', zyklus: 'Zyklus', ki: 'KI', plan: 'Plan'};
 const LABELS = {mood: 'Stimmung', energy: 'Energie', stress: 'Stress', sleep: 'Schlaf (h)', sleepq: 'Schlaf', feel: 'Gefühle', body: 'Körper', move: 'Bewegung', care: 'Selbstfürsorge', themes: 'Themen', note: 'Notiz', text: 'Text', modus: 'Art', gefuehle: 'Gefühle', fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abendessen', snacks: 'Snacks', wasser: 'Wasser (Gläser)', suess: 'Süßes', anlass: 'Anlass', wie: 'Wie', notiz: 'Notiz', blutung: 'Blutung', schmerz: 'Schmerz', sym: 'Beschwerden', hilfe: 'Hilfe'};
 const entryTitle = e => e.ex && EX[e.ex] ? EX[e.ex].title : e.ex === 'atmen' ? 'Atemkreis' : e.ex === 'ritual' ? (e.data.ritual || 'Ritual') : e.type === 'journal' ? ({morgen: 'Morgenseiten', abend: 'Abend-Journal'}[e.data.modus] || 'Journal') : TYPE_N[e.type] || e.type;
 function summary(e) {
@@ -862,9 +955,11 @@ function summary(e) {
   if (e.type === 'essen') return esc([e.data.suess, (e.data.anlass || []).join(', ')].filter(Boolean).join(' · ') || 'eingetragen');
   if (e.type === 'zyklus') return esc(`Blutung: ${e.data.blutung}${e.data.schmerz ? ', Schmerz ' + e.data.schmerz : ''}`);
   if (e.type === 'plan') return esc(e.data.title);
+  if (e.type === 'ankommen') return esc([e.data.mood ? MOODS[e.data.mood - 1] : '', (e.data.topics || []).join(', '), e.data.wunsch].filter(Boolean).join(' · '));
+  if (e.type === 'legung') return esc((e.data.karten || []).join(', '));
   const v = Object.values(e.data).find(v => typeof v === 'string'); return v ? esc(v.slice(0, 90)) + (v.length > 90 ? '…' : '') : '';
 }
-V.verlauf = () => { const list = S.entries.filter(e => LOG_TYPES.includes(e.type) || (e.type === 'ki')); return `${back('ich', 'Ich')}<h1>Verlauf</h1>
+V.verlauf = () => { const list = S.entries.filter(e => LOG_TYPES.includes(e.type) || e.type === 'ki' || e.type === 'legung'); return `${back('ich', 'Ich')}<h1>Verlauf</h1>
   ${list.length ? `<div class="card list">${list.slice(0, 300).map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><small>${fmtDay(e.day)}</small></div>
   <details><summary class="mute" style="font-weight:400">${summary(e)}</summary>${e.type === 'ki' ? `<div class="ai">${md(e.data.text)}</div>` : Object.entries(e.data).map(([k, v]) => `<p><small>${LABELS[k] || k}</small><br><span style="white-space:pre-wrap">${Array.isArray(v) ? v.map(x => `<span class="tag">${esc(x)}</span>`).join('') : esc(v)}</span></p>`).join('')}
   <button class="x" data-del="${e.id}">Eintrag löschen</button></details></div>`).join('')}</div>` : '<div class="card"><p class="mute">Noch keine Einträge. Dein erster Check-in wartet.</p></div>'}`; };
@@ -943,7 +1038,7 @@ V.sos = () => `<h1>Du bist nicht allein</h1><p>Wenn es gerade zu viel ist, hol d
 <div class="tel"><div><b>Ärztlicher Bereitschaftsdienst</b><br><small>nachts & am Wochenende</small></div><a href="tel:116117">116 117</a></div>
 <div class="tel"><div><b>Hilfetelefon Gewalt gegen Frauen</b><br><small>rund um die Uhr, auch Chat</small></div><a href="tel:116016">116 016</a></div>
 <p class="mute" style="margin-top:10px">Chat & Mail: <a href="https://online.telefonseelsorge.de" target="_blank" rel="noopener">online.telefonseelsorge.de</a></p></div>
-<div class="card tint"><h3>Jetzt sofort</h3><p>Stell beide Füße auf den Boden. Atme länger aus als ein. Nenne fünf Dinge, die du siehst.</p><div class="row"><a class="btn" href="#atmen">Atemkreis</a><a class="btn ghost" href="#ex-erden">5-4-3-2-1</a></div></div>
+<div class="card tint"><h3>Jetzt sofort</h3><p>Stell beide Füße auf den Boden. Atme länger aus als ein. Nenne fünf Dinge, die du siehst.</p><div class="row"><a class="btn" href="#ex-panik">Hilfe bei Panik</a><a class="btn ghost" href="#atmen">Atemkreis</a><a class="btn ghost" href="#ex-erden">5-4-3-2-1</a></div></div>
 <div class="card"><h3>Mein Notfallplan</h3><p class="mute">Schreib ihn in einem ruhigen Moment, dann ist er da, wenn du ihn brauchst.</p>
 <label class="f" for="p1">Meine Warnsignale</label><textarea id="p1">${esc(S.set.plan1 || '')}</textarea>
 <label class="f" for="p2">Was mir hilft</label><textarea id="p2">${esc(S.set.plan2 || '')}</textarea>
@@ -951,6 +1046,103 @@ V.sos = () => `<h1>Du bist nicht allein</h1><p>Wenn es gerade zu viel ist, hol d
 <label class="f" for="p4">Wofür es sich lohnt</label><textarea id="p4">${esc(S.set.plan4 || '')}</textarea>
 <button class="btn" id="pSave" style="margin-top:12px">Plan speichern</button></div>`;
 V.sos.bind = () => { $('#pSave').onclick = async () => { ['p1', 'p2', 'p3', 'p4'].forEach((k, i) => S.set['plan' + (i + 1)] = $('#' + k).value); await saveSet(); toast('Dein Plan ist gespeichert.'); }; };
+
+/* ---------- Begrüßung & Ankommen ---------- */
+let wStep = 0;
+V.willkommen = () => {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const steps = [
+    `${sali(5)}<h1>Willkommen bei Juji</h1><p>Juji ist dein ruhiger Ort, um dich selbst besser kennenzulernen: Gefühle, Gedanken, Körper, Beziehungen, Ängste und Träume. Im Mittelpunkt steht dein <b>Selbstwert</b>.</p><p class="note">Alles, was du einträgst, bleibt nur auf diesem Handy. Juji ersetzt keine Therapie, kann dich aber im Alltag begleiten.</p>`,
+    `<h1>Wie darf ich dich nennen?</h1><input type="text" id="wName" value="${esc(S.set.name || '')}" placeholder="Dein Name oder Spitzname">`,
+    `<h1>Was beschäftigt dich?</h1><p class="mute">Wähle alles, was gerade passt. Juji sortiert Übungen und Vorschläge danach. Du kannst das jeden Tag anpassen.</p>${chipHTML('wTopics', TOPICS.map(t => t[1]), (S.set.topics || []).map(topicName))}`,
+    `<h1>So funktioniert Juji</h1><div class="path" style="margin-bottom:12px"><div class="pstep"><i></i><span>Jeden Tag beim ersten Öffnen fragt Juji kurz, wie du ankommst.</span></div><div class="pstep"><i></i><span>Die Startseite führt dich durch Morgen, Tag und Abend.</span></div><div class="pstep"><i></i><span>Unten findest du Journal, Kalender, Übungen und unter „Ich“ alles Weitere.</span></div><div class="pstep"><i></i><span>Oben rechts ist immer der SOS-Knopf, falls es dir schlecht geht.</span></div></div>${standalone ? '' : '<p class="note"><b>Tipp:</b> Tippe in Safari auf Teilen und dann „Zum Home-Bildschirm“. Dann wird Juji zu einer App mit eigenem Symbol.</p>'}`
+  ];
+  return `<div class="welcome card">${steps[wStep]}<div class="row" style="justify-content:space-between;margin-top:18px"><button class="btn ghost" id="wB" style="visibility:${wStep ? 'visible' : 'hidden'}">Zurück</button><span class="mute">${wStep + 1} / ${steps.length}</span><button class="btn" id="wN">${wStep === steps.length - 1 ? 'Los geht’s' : 'Weiter'}</button></div></div>`;
+};
+V.willkommen.bind = root => {
+  bindChips(root);
+  const keep = () => { const n = $('#wName'); if (n) S.set.name = n.value.trim(); if (root.querySelector('[data-k="wTopics"]')) S.set.topics = chipsVal(root, 'wTopics').map(v => (TOPICS.find(t => t[1] === v) || [v])[0]); };
+  $('#wB').onclick = () => { keep(); wStep--; render(); };
+  $('#wN').onclick = async () => { keep(); if (wStep < 3) { wStep++; return render(); } S.set.onboarded = true; await saveSet(); S.set.lastArrive = null; go('ankommen'); };
+};
+V.ankommen = () => {
+  const h = new Date().getHours(), d = S.set.dayTopics && S.set.dayTopics.day === today() ? S.set.dayTopics : null;
+  const pre = (d ? d.topics : S.set.topics || []).map(topicName);
+  return `<div class="welcome">${sali(4)}<h1>${h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend'}${S.set.name ? ', ' + esc(S.set.name) : ''}</h1>
+  <div class="card"><h3>Wie kommst du heute an?</h3><div class="faces" data-k="amood">${MOODS.map((m, i) => `<button type="button" class="face ${d && d.mood === i + 1 ? 'on' : ''}" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div></div>
+  <div class="card"><h3>Was ist heute Thema?</h3><p class="mute" style="margin-top:0">Juji richtet die Vorschläge für heute danach aus.</p>${chipHTML('atopics', TOPICS.map(t => t[1]), pre)}
+  <label class="f">Mein Wunsch für heute (optional)</label><div class="tw"><input type="text" id="aWish" value="${esc(d ? d.wunsch || '' : '')}" placeholder="z. B. Ich möchte ruhiger bleiben.">${micBtn}</div>
+  <label class="check" style="margin-top:12px"><input type="checkbox" id="aKeep"> Diese Themen auch dauerhaft als meine Hauptthemen merken</label></div>
+  <div class="row" style="justify-content:space-between"><button class="btn ghost" id="aSkip">Heute überspringen</button><button class="btn" id="aGo">Los geht’s</button></div></div>`;
+};
+V.ankommen.bind = root => {
+  bindChips(root); bindMics(root);
+  root.querySelectorAll('.faces').forEach(f => f.addEventListener('click', e => { const b = e.target.closest('.face'); if (!b) return; f.querySelectorAll('.face').forEach(x => x.classList.toggle('on', x === b)); }));
+  $('#aSkip').onclick = async () => { S.set.lastArrive = today(); await saveSet(); go('heute'); };
+  $('#aGo').onclick = async () => {
+    const mb = root.querySelector('.face.on'), mood = mb ? +mb.dataset.v : null;
+    const topics = chipsVal(root, 'atopics').map(v => (TOPICS.find(t => t[1] === v) || [v])[0]), wunsch = $('#aWish').value.trim();
+    S.set.dayTopics = {day: today(), topics, mood, wunsch}; S.set.lastArrive = today();
+    if ($('#aKeep').checked) S.set.topics = topics;
+    await saveSet();
+    const old = S.entries.find(e => e.type === 'ankommen' && e.day === today());
+    if (old) { old.data = {mood, topics: topics.map(topicName), wunsch}; await updateEntry(old); } else await saveEntry('ankommen', {mood, topics: topics.map(topicName), wunsch}, {day: today()});
+    celebrate(mood && mood <= 2 ? 'Danke, dass du ehrlich bist. Juji ist heute besonders sanft mit dir.' : 'Schön, dass du da bist.');
+    go('heute');
+  };
+};
+function arrivalCheck() {
+  const r = (location.hash || '').slice(1);
+  if (['willkommen', 'ankommen', 'sos'].includes(r) || r.startsWith('ex-panik')) return false;
+  if (!S.set.onboarded) { wStep = 0; go('willkommen'); return true; }
+  if (S.set.lastArrive !== today()) { go('ankommen'); return true; }
+  return false;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.set.onboarded && S.set.lastArrive !== today()) arrivalCheck(); });
+
+/* ---------- Karten & Energie ---------- */
+const astroTabs = act => `<div class="seg">${[['astro', 'Horoskop'], ['astro-legung', 'Karten'], ['astro-energie', 'Energie']].map(([h, n]) => `<a href="#${h}" class="${h === act ? 'on' : ''}">${n}</a>`).join('')}</div>`;
+const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayStr(d); };
+let legKind = 'tag', freeDraw = null;
+function legungView() {
+  const seeds = {tag: 'tag' + today(), woche: 'woche' + weekKey(), monat: 'monat' + today().slice(0, 7)};
+  const names = Cards.SPREADS[legKind];
+  const idx = legKind === 'frage' ? freeDraw : Cards.draw(names.length, seeds[legKind] + (S.set.birth || ''));
+  const label = {tag: 'Heute', woche: 'Diese Woche', monat: 'Dieser Monat', frage: 'Deine Frage'};
+  return `${back('ich', 'Ich')}<h1>Sterne & Zahlen</h1>${astroTabs('astro-legung')}
+  <div class="chips" style="margin-bottom:14px">${Object.keys(label).map(k => `<button type="button" class="chip ${k === legKind ? 'on' : ''}" data-leg="${k}">${label[k]}</button>`).join('')}</div>
+  <p class="note">Karten sind ein Spiegel, keine Vorhersage. Lies sie als Einladung: Was davon berührt dich, und was nicht?</p>
+  ${legKind === 'frage' ? `<div class="card"><label class="f" style="margin-top:0">Was möchtest du betrachten?</label><div class="tw"><input type="text" id="lQ" placeholder="z. B. Wie gehe ich gut mit meiner Verlustangst um?">${micBtn}</div><button class="btn" id="lDraw" style="margin-top:10px">Karten ziehen</button></div>` : ''}
+  ${idx ? `<div class="spread n${idx.length}">${idx.map((ci, i) => `<div class="slot" style="animation-delay:${i * .25}s"><small>${names[i]}</small>${Cards.svg(ci)}</div>`).join('')}</div>
+  ${idx.map((ci, i) => { const c = Cards.C[ci]; return `<div class="card"><small>${names[i]}</small><h2 style="margin:.15em 0">${c[1]}</h2><p class="mute" style="margin:0 0 6px">${c[2]}</p><p>${c[3]}</p><p class="wenn"><b>Frage an dich:</b> ${c[4]}</p></div>`; }).join('')}
+  <div class="card"><label class="f" style="margin-top:0">Was berührt dich an dieser Legung?</label><div class="tw"><textarea id="lNote"></textarea>${micBtn}</div><button class="btn" id="lSave" style="margin-top:10px">Im Journal speichern</button></div>` : ''}`;
+}
+function bindLegung(root) {
+  bindMics(root);
+  root.querySelectorAll('[data-leg]').forEach(b => b.onclick = () => { legKind = b.dataset.leg; freeDraw = null; render(); });
+  const d = $('#lDraw'); if (d) d.onclick = () => { freeDraw = Cards.draw(3); S.legQ = $('#lQ').value.trim(); render(); };
+  const sv = $('#lSave'); if (sv) sv.onclick = async () => {
+    const names = Cards.SPREADS[legKind], seeds = {tag: 'tag' + today(), woche: 'woche' + weekKey(), monat: 'monat' + today().slice(0, 7)};
+    const idx = legKind === 'frage' ? freeDraw : Cards.draw(names.length, seeds[legKind] + (S.set.birth || ''));
+    await saveEntry('legung', {art: legKind, frage: legKind === 'frage' ? S.legQ || '' : '', karten: idx.map((ci, i) => names[i] + ': ' + Cards.C[ci][1]), notiz: $('#lNote').value.trim()});
+    celebrate('Gespeichert.');
+  };
+}
+let enKind = 'tag';
+function energieView() {
+  const c = birthChart();
+  const lab = {tag: 'Heute', woche: 'Diese Woche', monat: 'Dieser Monat'};
+  let body = '';
+  if (!c) body = `<div class="card"><p>Für deine persönliche Energie braucht Juji dein Geburtsdatum, am besten mit Uhrzeit und Ort. Trag sie unter <a href="#einstellungen">Einstellungen</a> ein.</p></div>`;
+  else {
+    const list = Cards.energy(c, enKind), mt = Astro.moonToday();
+    body = `<div class="card tint"><small>${lab[enKind]}</small>${enKind === 'tag' ? `<p style="margin:.3em 0">Der Mond steht heute im ${mt}: ${Astro.MOONDAY[mt]}</p>` : `<p style="margin:.3em 0">Die wichtigsten Strömungen für dich, berechnet aus den aktuellen Planeten und deinem Horoskop.</p>`}</div>
+    ${list.length ? list.map(a => `<div class="card"><small>${a.when != null ? (a.when === 0 ? 'heute' : 'ab ' + fmtDay(addDays(today(), a.when))) + ' · ' : ''}${a.name}</small><h3 style="margin:.2em 0">${a.t} → ${a.nom}</h3><p>${a.text}</p><p class="wenn"><b>Impuls:</b> ${a.tip}</p></div>`).join('') : '<div class="card"><p>Gerade keine engen Verbindungen zu deinem Horoskop. Eine ruhige Zeit, um bei dir zu bleiben.</p></div>'}
+    <p class="mute" style="font-size:13px">Transite werden mit vereinfachten Formeln berechnet. Spielerisch gemeint, nicht als Vorhersage.</p>`;
+  }
+  return `${back('ich', 'Ich')}<h1>Sterne & Zahlen</h1>${astroTabs('astro-energie')}<div class="chips" style="margin-bottom:14px">${Object.keys(lab).map(k => `<button type="button" class="chip ${k === enKind ? 'on' : ''}" data-en="${k}">${lab[k]}</button>`).join('')}</div>${body}`;
+}
+function bindEnergie(root) { root.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enKind = b.dataset.en; render(); }); }
 
 /* ---------- Router & UI ---------- */
 const NAV = [['heute', 'Heute'], ['journal', 'Journal'], ['kalender', 'Kalender'], ['uebungen', 'Übungen'], ['ich', 'Ich']];
@@ -964,11 +1156,13 @@ function render() {
   const root = $('#view');
   if (r.startsWith('ex-') && EX[r.slice(3)]) { root.innerHTML = wizardView(r.slice(3)); bindWizard(root); }
   else if (r.startsWith('journal')) { const mo = r.split('-')[1] || (new Date().getHours() < 12 ? 'morgen' : new Date().getHours() >= 17 ? 'abend' : 'frei'); root.innerHTML = journalView(mo); bindJournal(root, mo); }
+  else if (r === 'astro-legung' && window.Cards) { root.innerHTML = legungView(); bindLegung(root); }
+  else if (r === 'astro-energie' && window.Cards) { root.innerHTML = energieView(); bindEnergie(root); }
   else if (r.startsWith('ritual-') && RITUALS.find(x => x.id === r.slice(7))) { root.innerHTML = ritualView(r.slice(7)); bindRitual(root, r.slice(7)); }
   else { const v = V[r] || V.heute; root.innerHTML = v(); v.bind && v.bind(root); }
   if (S.forDay && !['kalender'].includes(r)) root.insertAdjacentHTML('afterbegin', `<div class="banner">Du trägst nach für <b>${fmtLong(S.forDay)}</b> <button class="x" id="fdX">abbrechen</button></div>`);
   const fx = $('#fdX'); if (fx) fx.onclick = () => { S.forDay = null; go('kalender'); };
-  const act = r.startsWith('ex-') ? 'uebungen' : r.startsWith('journal') ? 'journal' : r.startsWith('ritual') ? 'uebungen' : PARENT[r] || r;
+  const act = r.startsWith('astro') ? 'ich' : ['willkommen', 'ankommen'].includes(r) ? 'heute' : r.startsWith('ex-') ? 'uebungen' : r.startsWith('journal') ? 'journal' : r.startsWith('ritual') ? 'uebungen' : PARENT[r] || r;
   $('#nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}" class="${k === act ? 'on' : ''}">${navIco[k]}${n}</a>`).join('');
   renderPlayer(); window.scrollTo(0, 0);
 }
@@ -986,6 +1180,6 @@ function celebrate(msg) {
 $('#brand').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="var(--sage)"><path d="M12 21c-1-7 0-12 8-16-1 8-4 13-8 16Z"/><path d="M12 21c-1-5-4-8-9-9 0 5 4 8 9 9Z" opacity=".6"/></svg>Juji`;
 try { speechSynthesis.getVoices(); } catch (e) {}
 
-load().then(render);
+load().then(() => { if (!arrivalCheck()) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(() => {}); } catch (e) {} }
 }
