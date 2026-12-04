@@ -422,6 +422,8 @@ V.heute = () => {
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${part === 'morgen' ? 'Dein Morgen' : part === 'tag' ? 'Dein Tag' : 'Dein Abend'}</h2><small>${steps.filter(s => s[2]).length} von ${steps.length}</small></div>
     <div class="path">${steps.map(([l, go, done]) => `<button class="pstep ${done ? 'done' : ''}" data-go="${go}"><i></i><span>${l}</span></button>`).join('')}</div>
     ${ci && ci.data.mood <= 2 ? '<p class="note">Heute ist es schwer. Magst du dir die <a href="#ex-pause">Selbstmitgefühls-Pause</a> schenken? Alles andere darf warten.</p>' : ''}</div>
+  ${backupDue() ? `<div class="card" style="border-color:var(--apri)"><small>Kleine Erinnerung</small><p style="margin:.3em 0">Deine letzte Sicherung ist ${S.set.lastBackup ? 'über einen Monat her' : 'noch nie gemacht worden'}. Sichere deine Einträge, damit nichts verloren geht.</p><div class="row"><button class="btn" id="bkNow">Jetzt sichern</button><button class="btn ghost" id="bkLater">Später</button></div></div>` : ''}
+  ${+t.slice(8) <= 5 && ofType('checkin').some(e => e.day.slice(0, 7) === prevMonth()) && S.set.seenReview !== prevMonth() ? `<button class="card tcardrow" data-go="rueckblick" id="rvHint" style="background:var(--sage-l)">${I.star2}<div><small>Neu</small><h3 style="margin:.1em 0">Dein Rückblick auf den ${monthName(prevMonth())} ist da</h3></div></button>` : ''}
   <div class="card"><div class="row" style="justify-content:space-between"><small>Für dich heute</small><button class="x" data-go="ankommen">Themen ändern</button></div>${myTopics().length ? `<p class="mute" style="margin:.2em 0 8px;font-size:14px">${myTopics().map(topicName).join(' · ')}</p>` : ''}
     <div class="path">${recommended(3).map(k => `<button class="pstep" data-go="ex-${k}"><i style="border-color:var(--apri)"></i><span>${EX[k].title}<br><small style="font-weight:400" class="mute">${EX[k].sub}</small></span></button>`).join('')}</div></div>
   <div class="card tint"><small>Dein Fokus heute</small>
@@ -445,6 +447,8 @@ V.heute.bind = root => {
   root.querySelectorAll('[data-goal],[data-plan]').forEach(c => c.onchange = async () => { const e = S.entries.find(x => x.id === (c.dataset.goal || c.dataset.plan)); if (!e) return; e.data.done = c.checked; await updateEntry(e); if (c.checked) celebrate('Wunderbar, abgehakt!'); });
   root.querySelectorAll('[data-plan-idea]').forEach(b => b.onclick = () => { S.planDraft = {title: b.dataset.planIdea}; go('kalender'); });
   const k = $('#kiDayGo'); if (k) k.onclick = () => runAI('tag', $('#kiDay'), k);
+  const bn = $('#bkNow'); if (bn) bn.onclick = () => { exportBackup(); render(); };
+  const bl = $('#bkLater'); if (bl) bl.onclick = async () => { S.set.backupSnooze = Date.now(); await saveSet(); render(); };
 };
 
 /* Check-in */
@@ -455,6 +459,8 @@ V.checkin = () => {
 <div class="card"><h3>Energie</h3><div class="faces" data-k="energy">${ENERGY.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div>
 <label class="f">Anspannung / Stress: <span id="stressV">3</span> von 10</label><input type="range" id="stress" min="0" max="10" value="3">
 <label class="f">Angst / Sorgen: <span id="angstV">2</span> von 10</label><input type="range" id="angst" min="0" max="10" value="2"></div>
+<div class="card tint"><h3>Selbstwert</h3><label class="f" style="margin-top:0">Wie wertvoll fühlst du dich heute? <span id="swV">5</span> von 10</label><input type="range" id="sw" min="0" max="10" value="5">
+<label class="f">Was spricht heute für dich? (optional)</label><div class="tw"><input type="text" id="swWhy" placeholder="z. B. Ich habe ehrlich gesagt, was ich brauche.">${micBtn}</div></div>
 <div class="card"><h3>Gefühle</h3>${chipHTML('feel', FEELINGS)}</div>
 <div class="card"><h3>Schlaf</h3><label class="f">Dauer: <span id="sleepV">7</span> Stunden</label><input type="range" id="sleep" min="0" max="12" step="0.5" value="7">
 <label class="f">Wie war der Schlaf?</label>${chipHTML('sleepq', SLEEPQ)}</div>
@@ -467,12 +473,12 @@ ${c ? `<p class="note" style="margin-top:12px">Zyklustag ${c.day}, ${c.phase}. B
 V.checkin.bind = root => {
   bindChips(root); bindMics(root);
   root.querySelectorAll('.faces').forEach(f => f.addEventListener('click', e => { const b = e.target.closest('.face'); if (!b) return; f.querySelectorAll('.face').forEach(x => x.classList.toggle('on', x === b)); }));
-  ['stress', 'sleep', 'angst'].forEach(id => { const i = $('#' + id); i.oninput = () => $('#' + id + 'V').textContent = i.value; });
+  ['stress', 'sleep', 'angst', 'sw'].forEach(id => { const i = $('#' + id); i.oninput = () => $('#' + id + 'V').textContent = i.value; });
   $('#saveCI').onclick = async () => {
     const pick = k => { const b = root.querySelector(`.faces[data-k="${k}"] .face.on`); return b ? +b.dataset.v : null; };
     const mood = pick('mood'), energy = pick('energy');
     if (!mood || !energy) return toast('Wähle noch Stimmung und Energie.');
-    await saveEntry('checkin', {mood, energy, stress: +$('#stress').value, angst: +$('#angst').value, sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), feel: chipsVal(root, 'feel'), body: chipsVal(root, 'body'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes'), note: $('#note').value.trim()});
+    await saveEntry('checkin', {mood, energy, stress: +$('#stress').value, angst: +$('#angst').value, selbstwert: +$('#sw').value, selbstwertWarum: $('#swWhy').value.trim(), sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), feel: chipsVal(root, 'feel'), body: chipsVal(root, 'body'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes'), note: $('#note').value.trim()});
     const wasBack = S.forDay; S.forDay = null;
     celebrate(mood <= 2 ? 'Danke für deine Ehrlichkeit. Magst du dir eine kleine Übung gönnen?' : 'Gespeichert. Schön, dass du hingeschaut hast.');
     go(wasBack ? 'kalender' : mood <= 2 ? 'uebungen' : 'heute');
@@ -734,7 +740,7 @@ V.kalender = () => {
   <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<div class="wd">${d}</div>`).join('')}${cells.join('')}</div>
   <div class="legend" style="flex-wrap:wrap"><span><i style="background:var(--sage)"></i>Stimmung</span><span><i style="background:var(--rose)"></i>Periode</span><span><i class="lg-j"></i>Journal</span><span><i class="lg-e"></i>Essen</span><span><i class="lg-p"></i>Geplant</span></div></div>
   <div class="card" id="dayPanel"><h2>${fmtLong(sel)}</h2>
-  ${logs.length ? `<div class="list">${logs.map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span>${e.nachgetragen ? '<small>nachgetragen</small>' : ''}</div><small class="mute">${summary(e)}</small></div>`).join('')}</div>` : `<p class="mute">${sel <= today() ? 'Für diesen Tag gibt es noch keine Einträge.' : 'Noch nichts geplant.'}</p>`}
+  ${logs.length ? `<div class="list">${logs.map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><a class="x" href="#edit-${e.id}">Bearbeiten</a></div><small class="mute">${summary(e)}${e.nachgetragen ? ' · nachgetragen' : ''}</small></div>`).join('')}</div>` : `<p class="mute">${sel <= today() ? 'Für diesen Tag gibt es noch keine Einträge.' : 'Noch nichts geplant.'}</p>`}
   ${plans.length ? `<h3 style="margin-top:12px">Geplant</h3>${plans.map(p => `<div class="goal"><label class="check"><input type="checkbox" data-plan="${p.id}" ${p.data.done ? 'checked' : ''}> ${p.data.time ? esc(p.data.time) + ' · ' : ''}${esc(p.data.title)}</label><button class="x" data-ics="${p.id}">Ins iPhone</button><button class="x" data-del="${p.id}">×</button></div>`).join('')}` : ''}
   ${sel <= today() ? `<h3 style="margin-top:14px">${sel === today() ? 'Eintragen' : 'Nachtragen'}</h3><div class="chips">${[['checkin', 'Check-in'], ['journal-frei', 'Journal'], ['essen', 'Essen'], ['zyklus', 'Zyklus'], ['ex-staerken', 'Selbstwert'], ['ex-gedanke', 'Gedanke'], ['ex-bindung', 'Beziehung']].map(([g, n]) => `<button type="button" class="chip" data-back="${g}">${n}</button>`).join('')}</div>` : ''}</div>
   <div class="card"><h3>Etwas planen</h3><input type="text" id="pTitle" placeholder="z. B. Neues Café ausprobieren" value="${esc(pd.title || '')}">
@@ -788,7 +794,7 @@ function stats(days = 30) {
   const sleepOn = ds => avg(ds.flatMap(d => ciDay(d).map(e => e.data.sleep)));
   const byPhase = {}; if (!S.set.cycleOff) ci.forEach(e => { const p = phaseOf(e.day); if (p) (byPhase[p] = byPhase[p] || []).push(e.data.mood); });
   return {es, ci, food,
-    mood: avg(ci.map(e => e.data.mood)), energy: avg(ci.map(e => e.data.energy)), stress: avg(ci.map(e => e.data.stress)), angst: avg(ci.filter(e => e.data.angst != null).map(e => e.data.angst)), angstHiSleep: avg(ci.filter(e => e.data.angst >= 6).map(e => e.data.sleep)), angstLoSleep: avg(ci.filter(e => e.data.angst != null && e.data.angst < 6).map(e => e.data.sleep)),
+    mood: avg(ci.map(e => e.data.mood)), energy: avg(ci.map(e => e.data.energy)), stress: avg(ci.map(e => e.data.stress)), angst: avg(ci.filter(e => e.data.angst != null).map(e => e.data.angst)), sw: avg(ci.filter(e => e.data.selbstwert != null).map(e => e.data.selbstwert)), angstHiSleep: avg(ci.filter(e => e.data.angst >= 6).map(e => e.data.sleep)), angstLoSleep: avg(ci.filter(e => e.data.angst != null && e.data.angst < 6).map(e => e.data.sleep)),
     feel: count(ci.map(e => e.data.feel || []).concat(es.filter(e => e.data.gefuehle).map(e => e.data.gefuehle))),
     themes: count(ci.map(e => e.data.themes || []).concat(es.filter(e => e.data.themen).map(e => e.data.themen))),
     traps: count(es.filter(e => e.data.fallen).map(e => e.data.fallen)), triggers: count(es.filter(e => e.data.ausloeser).map(e => e.data.ausloeser)),
@@ -820,7 +826,8 @@ V.muster = () => {
   <div class="card"><h3>Stimmung, Energie & Süßes, 14 Tage</h3><div class="bars">${bars}</div>
   <div class="legend"><span><i style="background:var(--sage)"></i>Stimmung</span><span><i style="background:var(--apri)"></i>Energie</span><span><i style="background:var(--rose)"></i>viel Süßes</span></div>
   <div class="row mute" style="font-size:13px;justify-content:space-between"><span>${fmtDay(days[0])}</span><span>heute</span></div></div>
-  <div class="grid"><div class="card"><small>Ø Stimmung</small><h2>${st.mood ? st.mood.toFixed(1) : '–'}<small> / 5</small></h2></div><div class="card"><small>Ø Stress</small><h2>${st.stress != null ? st.stress.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Angst</small><h2>${st.angst != null ? st.angst.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Energie</small><h2>${st.energy ? st.energy.toFixed(1) : '–'}<small> / 5</small></h2></div></div>
+  <button class="card tcardrow" data-go="rueckblick">${I.star2}<div><small>Monatsrückblick</small><h3 style="margin:.1em 0">Wie sich dein Selbstwert entwickelt</h3></div></button>
+  <div class="grid"><div class="card"><small>Ø Selbstwert</small><h2>${st.sw != null ? st.sw.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Stimmung</small><h2>${st.mood ? st.mood.toFixed(1) : '–'}<small> / 5</small></h2></div><div class="card"><small>Ø Stress</small><h2>${st.stress != null ? st.stress.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Angst</small><h2>${st.angst != null ? st.angst.toFixed(1) : '–'}<small> / 10</small></h2></div><div class="card"><small>Ø Energie</small><h2>${st.energy ? st.energy.toFixed(1) : '–'}<small> / 5</small></h2></div></div>
   <div class="card"><h3>Was dir auffallen könnte</h3>${hints.length ? hints.map(h => `<p>· ${h}</p>`).join('') : '<p class="mute">Nach ein paar Einträgen zeigen sich hier erste Zusammenhänge.</p>'}</div>
   <div class="card"><h3>Häufig</h3><label class="f">Gefühle</label>${topTags(st.feel)}<label class="f">Themen</label>${topTags(st.themes)}<label class="f">Schlaf</label>${topTags(st.sleepq)}<label class="f">Körper</label>${topTags(st.body)}<label class="f">Warum ich esse</label>${topTags(st.eatWhy)}
   <label class="f">Denkfallen</label>${topTags(st.traps)}<label class="f">Auslöser in Beziehungen</label>${topTags(st.triggers)}<label class="f">Meine Impulse</label>${topTags(st.impulses)}<label class="f">Bedürfnisse darunter</label>${topTags(st.needs)}</div>
@@ -948,10 +955,10 @@ V.astro = () => {
 
 /* ---------- Verlauf ---------- */
 const TYPE_N = {angst: 'Ängste & Sorgen', ankommen: 'Ankommen', legung: 'Kartenlegung', checkin: 'Check-in', gedanke: 'Gedankentagebuch', selbst: 'Selbstwert & Mitgefühl', beziehung: 'Beziehung & System', achtsam: 'Achtsamkeit', journal: 'Journal', essen: 'Essen', zyklus: 'Zyklus', ki: 'KI', plan: 'Plan'};
-const LABELS = {mood: 'Stimmung', energy: 'Energie', stress: 'Stress', sleep: 'Schlaf (h)', sleepq: 'Schlaf', feel: 'Gefühle', body: 'Körper', move: 'Bewegung', care: 'Selbstfürsorge', themes: 'Themen', note: 'Notiz', text: 'Text', modus: 'Art', gefuehle: 'Gefühle', fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abendessen', snacks: 'Snacks', wasser: 'Wasser (Gläser)', suess: 'Süßes', anlass: 'Anlass', wie: 'Wie', notiz: 'Notiz', blutung: 'Blutung', schmerz: 'Schmerz', sym: 'Beschwerden', hilfe: 'Hilfe'};
+const LABELS = {selbstwert: 'Selbstwert', selbstwertWarum: 'Was für mich spricht', angst: 'Angst', mood: 'Stimmung', energy: 'Energie', stress: 'Stress', sleep: 'Schlaf (h)', sleepq: 'Schlaf', feel: 'Gefühle', body: 'Körper', move: 'Bewegung', care: 'Selbstfürsorge', themes: 'Themen', note: 'Notiz', text: 'Text', modus: 'Art', gefuehle: 'Gefühle', fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abendessen', snacks: 'Snacks', wasser: 'Wasser (Gläser)', suess: 'Süßes', anlass: 'Anlass', wie: 'Wie', notiz: 'Notiz', blutung: 'Blutung', schmerz: 'Schmerz', sym: 'Beschwerden', hilfe: 'Hilfe'};
 const entryTitle = e => e.ex && EX[e.ex] ? EX[e.ex].title : e.ex === 'atmen' ? 'Atemkreis' : e.ex === 'ritual' ? (e.data.ritual || 'Ritual') : e.type === 'journal' ? ({morgen: 'Morgenseiten', abend: 'Abend-Journal'}[e.data.modus] || 'Journal') : TYPE_N[e.type] || e.type;
 function summary(e) {
-  if (e.type === 'checkin') return `Stimmung ${MOODS[e.data.mood - 1]}, Energie ${ENERGY[e.data.energy - 1]}, Stress ${e.data.stress}`;
+  if (e.type === 'checkin') return `Stimmung ${MOODS[e.data.mood - 1]}, Energie ${ENERGY[e.data.energy - 1]}, Stress ${e.data.stress}${e.data.selbstwert != null ? ', Selbstwert ' + e.data.selbstwert : ''}`;
   if (e.type === 'essen') return esc([e.data.suess, (e.data.anlass || []).join(', ')].filter(Boolean).join(' · ') || 'eingetragen');
   if (e.type === 'zyklus') return esc(`Blutung: ${e.data.blutung}${e.data.schmerz ? ', Schmerz ' + e.data.schmerz : ''}`);
   if (e.type === 'plan') return esc(e.data.title);
@@ -962,7 +969,7 @@ function summary(e) {
 V.verlauf = () => { const list = S.entries.filter(e => LOG_TYPES.includes(e.type) || e.type === 'ki' || e.type === 'legung'); return `${back('ich', 'Ich')}<h1>Verlauf</h1>
   ${list.length ? `<div class="card list">${list.slice(0, 300).map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><small>${fmtDay(e.day)}</small></div>
   <details><summary class="mute" style="font-weight:400">${summary(e)}</summary>${e.type === 'ki' ? `<div class="ai">${md(e.data.text)}</div>` : Object.entries(e.data).map(([k, v]) => `<p><small>${LABELS[k] || k}</small><br><span style="white-space:pre-wrap">${Array.isArray(v) ? v.map(x => `<span class="tag">${esc(x)}</span>`).join('') : esc(v)}</span></p>`).join('')}
-  <button class="x" data-del="${e.id}">Eintrag löschen</button></details></div>`).join('')}</div>` : '<div class="card"><p class="mute">Noch keine Einträge. Dein erster Check-in wartet.</p></div>'}`; };
+  <div class="row"><a class="x" href="#edit-${e.id}">Bearbeiten</a><button class="x" data-del="${e.id}">Eintrag löschen</button></div></details></div>`).join('')}</div>` : '<div class="card"><p class="mute">Noch keine Einträge. Dein erster Check-in wartet.</p></div>'}`; };
 V.verlauf.bind = root => root.addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   if (b.dataset.sure) { await delEntry(b.dataset.del); render(); toast('Gelöscht.'); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? Nochmal tippen'; }
@@ -972,6 +979,7 @@ V.verlauf.bind = root => root.addEventListener('click', async e => {
 V.ich = () => `<h1>Ich</h1><div class="grid">
   <button class="tile big" data-go="checkin">${I.sun}<b>Check-in</b><span>Stimmung, Energie, Schlaf, Körper</span></button>
   <button class="tile" data-go="muster">${I.chart}<b>Muster & KI</b><span>Zusammenhänge sehen</span></button>
+  <button class="tile" data-go="rueckblick">${I.star2}<b>Monatsrückblick</b><span>Dein Selbstwert im Verlauf</span></button>
   <button class="tile" data-go="ziele">${I.flag}<b>Ziele</b><span>Tag bis Jahr, Wenn-dann</span></button>
   <button class="tile" data-go="essen">${I.food}<b>Essen</b><span>Freiwillig, ohne Bewertung</span></button>
   <button class="tile" data-go="zyklus">${I.drop}<b>Zyklus</b><span>Periode, Phase, Beschwerden</span></button>
@@ -995,7 +1003,10 @@ V.einstellungen = () => { const p = S.set.place || {}; return `${back('ich', 'Ic
 <p class="note">Eine Auswertung kostet je nach Menge der Einträge grob ein paar Cent. Der Schlüssel wird nur auf diesem Gerät gespeichert und nie in Sicherungen übernommen. Für die Auswertung werden deine Einträge verschlüsselt an Anthropic geschickt.</p>
 <label class="f" for="sKey">Zugangsschlüssel</label><input type="password" id="sKey" placeholder="sk-ant-…" value="${esc(S.set.apiKey || '')}" autocomplete="off">
 <button class="btn" id="kSave" style="margin-top:14px">Schlüssel speichern</button></div>
-<div class="card"><h3>Datensicherung</h3><p>Sichere deine Einträge ab und zu als Datei, z. B. in iCloud Drive. Wenn du die Browserdaten löschst, ist sonst alles weg.</p>
+<div class="card"><h3>Code-Sperre</h3><p>${S.set.pin ? 'Die Code-Sperre ist an. Juji fragt beim Öffnen und nach ein paar Minuten Pause nach deiner PIN.' : 'Schütze deine Einträge mit einer 4-stelligen PIN.'}</p>
+<p class="note">Wichtig: Eine vergessene PIN kann niemand wiederherstellen, auch ich nicht. Dann hilft nur, die App-Daten zu löschen und eine Sicherung zu laden. Mach also vorher eine Sicherung.</p>
+${S.set.pin ? '<button class="btn ghost" id="pinOff">Code-Sperre ausschalten</button>' : `<label class="f">Neue PIN</label><input type="password" inputmode="numeric" maxlength="4" id="pin1" autocomplete="off"><label class="f">PIN wiederholen</label><input type="password" inputmode="numeric" maxlength="4" id="pin2" autocomplete="off"><label class="f">Merkhilfe (optional, wird beim Sperrbildschirm angezeigt)</label><input type="text" id="pinHint"><button class="btn" id="pinOn" style="margin-top:12px">Code-Sperre einschalten</button>`}</div>
+<div class="card"><h3>Datensicherung</h3><p>Sichere deine Einträge ab und zu als Datei, z. B. in iCloud Drive. Wenn das Handy kaputtgeht oder die App gelöscht wird, ist sonst alles weg. Juji erinnert dich einmal im Monat daran.</p>${S.set.lastBackup ? `<p class="mute">Letzte Sicherung: ${new Date(S.set.lastBackup).toLocaleDateString('de-DE')}</p>` : ''}
 <div class="row"><button class="btn" id="exp">Sicherung speichern</button><button class="btn ghost" id="cpy">Als Text kopieren</button><label class="btn ghost" for="imp">Sicherung laden</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
 <p id="expMsg" class="mute"></p></div>
 <div class="card"><h3>Alles löschen</h3><p class="mute">Löscht alle Einträge auf diesem Gerät.</p><button class="btn warn" id="wipe">Alle Daten löschen</button></div>`; };
@@ -1013,9 +1024,8 @@ V.einstellungen.bind = () => {
   };
   $('#sSave').onclick = async () => { S.set.name = $('#sName').value.trim(); S.set.birth = $('#sBirth').value; S.set.birthTime = $('#sTime').value; if (place) S.set.place = place; await saveSet(); toast('Gespeichert.'); };
   $('#kSave').onclick = async () => { S.set.apiKey = $('#sKey').value.trim(); await saveSet(); toast(S.set.apiKey ? 'Schlüssel gespeichert.' : 'Schlüssel entfernt.'); };
-  const dump = () => JSON.stringify({app: 'juji', version: 2, exported: new Date().toISOString(), settings: {...S.set, apiKey: undefined}, entries: S.entries}, null, 1);
-  $('#exp').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dump()], {type: 'application/json'})); a.download = `juji-sicherung-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); $('#expMsg').textContent = 'Sicherung erstellt. Auf dem iPhone: „In Dateien sichern“ wählen.'; } catch (e) { $('#expMsg').textContent = 'Speichern ging nicht. Nutze „Als Text kopieren“.'; } };
-  $('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(dump()); $('#expMsg').textContent = 'Kopiert. Füge den Text z. B. in eine Notiz ein.'; } catch (e) { $('#expMsg').textContent = 'Kopieren wurde vom Browser blockiert.'; } };
+  $('#exp').onclick = () => { $('#expMsg').textContent = exportBackup() ? 'Sicherung erstellt. Auf dem iPhone: „In Dateien sichern“ wählen.' : 'Speichern ging nicht. Nutze „Als Text kopieren“.'; };
+  $('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(dumpData()); S.set.lastBackup = Date.now(); await saveSet(); $('#expMsg').textContent = 'Kopiert. Füge den Text z. B. in eine Notiz ein.'; } catch (e) { $('#expMsg').textContent = 'Kopieren wurde vom Browser blockiert.'; } };
   $('#imp').onchange = async ev => {
     const f = ev.target.files[0]; if (!f) return;
     try { const j = JSON.parse(await f.text()); if (j.app !== 'juji' || !Array.isArray(j.entries)) throw 0;
@@ -1026,6 +1036,8 @@ V.einstellungen.bind = () => {
       toast(`${n} Einträge geladen.`); render();
     } catch (e) { toast('Diese Datei ist keine Juji-Sicherung.'); }
   };
+  const po = $('#pinOn'); if (po) po.onclick = async () => { const a = $('#pin1').value, b = $('#pin2').value; if (!/^\d{4}$/.test(a)) return toast('Die PIN muss aus 4 Ziffern bestehen.'); if (a !== b) return toast('Die beiden PINs stimmen nicht überein.'); S.set.pinSalt = uid(); S.set.pin = await hashPin(a, S.set.pinSalt); S.set.pinHint = $('#pinHint').value.trim(); await saveSet(); toast('Code-Sperre ist an.'); render(); };
+  const pf = $('#pinOff'); if (pf) pf.onclick = async () => { delete S.set.pin; delete S.set.pinSalt; delete S.set.pinHint; await saveSet(); toast('Code-Sperre ist aus.'); render(); };
   $('#wipe').onclick = async ev => { const b = ev.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich alles löschen? Nochmal tippen'; return; }
     for (const e of S.entries) await tx('entries', 'readwrite', s => s.delete(e.id)); S.entries = []; toast('Alles gelöscht.'); go('heute'); };
 };
@@ -1144,6 +1156,120 @@ function energieView() {
 }
 function bindEnergie(root) { root.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enKind = b.dataset.en; render(); }); }
 
+/* ---------- Sicherung, Sperre, Rückblick, Bearbeiten ---------- */
+const dumpData = () => JSON.stringify({app: 'juji', version: 4, exported: new Date().toISOString(), settings: {...S.set, apiKey: undefined, pin: undefined, pinSalt: undefined, pinHint: undefined}, entries: S.entries}, null, 1);
+function exportBackup() {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dumpData()], {type: 'application/json'})); a.download = `juji-sicherung-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); S.set.lastBackup = Date.now(); saveSet(); toast('Sicherung erstellt. Auf dem iPhone „In Dateien sichern“ wählen.'); return true; } catch (e) { return false; }
+}
+const backupDue = () => S.entries.length >= 5 && (!S.set.lastBackup || Date.now() - S.set.lastBackup > 30 * 864e5) && (!S.set.backupSnooze || Date.now() - S.set.backupSnooze > 5 * 864e5);
+async function hashPin(pin, salt) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return 'p' + hashStr(salt + pin, 7); }
+}
+let unlocked = false, hiddenAt = 0;
+function showLock() {
+  if (!S.set.pin || document.getElementById('lock')) return;
+  unlocked = false; document.body.classList.add('locked');
+  const l = document.createElement('div'); l.id = 'lock';
+  l.innerHTML = `${sali(4)}<h2>Juji ist gesperrt</h2><p class="mute">Gib deine PIN ein</p><div class="pindots">${'<i></i>'.repeat(4)}</div>${S.set.pinHint ? `<p class="mute" style="font-size:14px">Merkhilfe: ${esc(S.set.pinHint)}</p>` : ''}<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button type="button" data-k="${k}">${k}</button>`).join('')}</div>`;
+  document.body.appendChild(l);
+  let code = '';
+  const dots = () => l.querySelectorAll('.pindots i').forEach((d, i) => d.classList.toggle('on', i < code.length));
+  l.addEventListener('click', async e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === '⌫') code = code.slice(0, -1); else if (code.length < 4) code += b.dataset.k;
+    dots();
+    if (code.length === 4) {
+      if (await hashPin(code, S.set.pinSalt) === S.set.pin) { unlocked = true; l.remove(); document.body.classList.remove('locked'); }
+      else { l.querySelector('.pindots').classList.add('shake'); setTimeout(() => { code = ''; dots(); l.querySelector('.pindots').classList.remove('shake'); }, 500); }
+    }
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hiddenAt = Date.now(); else if (S.set.pin && hiddenAt && Date.now() - hiddenAt > 2 * 60e3) showLock(); });
+
+const prevMonth = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+const monthName = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('de-DE', {month: 'long'}); };
+let rvMonth = null;
+V.rueckblick = () => {
+  const t = today(); rvMonth = rvMonth || (+t.slice(8) <= 5 && ofType('checkin').some(e => e.day.slice(0, 7) === prevMonth()) ? prevMonth() : t.slice(0, 7));
+  const [y, m] = rvMonth.split('-').map(Number), pm = (() => { const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
+  const inM = (e, ym) => e.day.slice(0, 7) === ym;
+  const es = S.entries.filter(e => inM(e, rvMonth) && LOG_TYPES.includes(e.type)), ci = es.filter(e => e.type === 'checkin');
+  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : null;
+  const sw = avg(ci.filter(e => e.data.selbstwert != null).map(e => e.data.selbstwert)), swPrev = avg(S.entries.filter(e => e.type === 'checkin' && inM(e, pm) && e.data.selbstwert != null).map(e => e.data.selbstwert));
+  const mood = avg(ci.map(e => e.data.mood)), moodPrev = avg(S.entries.filter(e => e.type === 'checkin' && inM(e, pm)).map(e => e.data.mood));
+  const days = new Date(y, m, 0).getDate();
+  const bars = [...Array(days)].map((_, i) => { const d = `${rvMonth}-${pad(i + 1)}`, v = avg(ci.filter(e => e.day === d && e.data.selbstwert != null).map(e => e.data.selbstwert)); return `<div class="bcol">${v != null ? `<div style="height:${Math.max(4, v * 10)}%;background:var(--apri)"></div>` : '<div class="none"></div>'}</div>`; }).join('');
+  const good = new Set(ci.filter(e => e.data.selbstwert >= 7 || e.data.mood >= 4).map(e => e.day));
+  const helped = {};
+  S.entries.filter(e => good.has(e.day)).forEach(e => {
+    if (e.type === 'checkin') [...(e.data.care || []), ...(Array.isArray(e.data.move) ? e.data.move : [])].filter(x => x !== 'keine' && x !== 'wenig').forEach(x => helped[x] = (helped[x] || 0) + 1);
+    else if (LOG_TYPES.includes(e.type) && e.type !== 'ankommen') { const n = entryTitle(e); helped[n] = (helped[n] || 0) + 1; }
+  });
+  const helpTop = Object.entries(helped).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const wins = S.entries.filter(e => inM(e, rvMonth) && e.ex === 'staerken').flatMap(e => [e.data.gut1, e.data.gut2, e.data.gut3]).filter(Boolean).concat(ci.map(e => e.data.selbstwertWarum).filter(Boolean));
+  const strengths = {}; S.entries.filter(e => inM(e, rvMonth) && e.ex === 'staerken').forEach(e => (e.data.staerke || []).forEach(x => strengths[x] = (strengths[x] || 0) + 1));
+  const goalsDone = S.entries.filter(e => e.type === 'ziel' && e.data.done && inM(e, rvMonth)).length;
+  const exCount = es.filter(e => ['gedanke', 'selbst', 'beziehung', 'achtsam', 'angst'].includes(e.type)).length, jCount = es.filter(e => e.type === 'journal').length;
+  const trend = (a, b, unit) => a == null ? '–' : `${a.toFixed(1)}${unit}${b != null ? ` <small class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(a - b).toFixed(1)}</small>` : ''}`;
+  const months = [...new Set(S.entries.filter(e => LOG_TYPES.includes(e.type)).map(e => e.day.slice(0, 7)))].sort().reverse();
+  if (!months.includes(rvMonth)) months.unshift(rvMonth);
+  if (S.set.seenReview !== prevMonth() && rvMonth === prevMonth()) { S.set.seenReview = prevMonth(); saveSet(); }
+  return `${back('ich', 'Ich')}<h1>Dein ${monthName(rvMonth)}</h1>
+  <select id="rvSel" style="margin-bottom:14px">${months.map(x => `<option value="${x}" ${x === rvMonth ? 'selected' : ''}>${monthName(x)} ${x.slice(0, 4)}</option>`).join('')}</select>
+  <div class="grid"><div class="card tint"><small>Ø Selbstwert</small><h2>${trend(sw, swPrev, '')}</h2><small class="mute">von 10, im Vergleich zum Vormonat</small></div><div class="card"><small>Ø Stimmung</small><h2>${trend(mood, moodPrev, '')}</h2><small class="mute">von 5</small></div></div>
+  <div class="card"><h3>Selbstwert Tag für Tag</h3><div class="bars" style="gap:2px">${bars}</div><div class="row mute" style="font-size:13px;justify-content:space-between"><span>1.</span><span>${days}.</span></div></div>
+  <div class="card"><h3>Was du für dich getan hast</h3><p>${ci.length} Check-ins, ${jCount} Journal-Einträge, ${exCount} Übungen${goalsDone ? `, ${goalsDone} Ziele erreicht` : ''}. Jeder davon war ein Moment, in dem du dich ernst genommen hast.</p></div>
+  ${helpTop.length ? `<div class="card"><h3>Was dir gutgetan hat</h3><p class="mute" style="margin-top:0">An deinen guten Tagen war oft dabei:</p>${helpTop.map(([k, v]) => `<span class="tag">${esc(k)} · ${v}</span>`).join('')}</div>` : ''}
+  ${Object.keys(strengths).length ? `<div class="card"><h3>Deine Stärken</h3>${Object.entries(strengths).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="tag">${esc(k)} · ${v}</span>`).join('')}</div>` : ''}
+  ${wins.length ? `<div class="card tint"><h3>Darauf darfst du stolz sein</h3><ul>${wins.slice(-8).map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
+  ${!ci.length ? '<div class="card"><p class="mute">Für diesen Monat gibt es noch keine Check-ins. Der Rückblick füllt sich, sobald du eincheckst.</p></div>' : ''}
+  ${S.set.apiKey && es.length >= 3 ? `<div class="card"><h3>Ein Brief zum Monat</h3><p class="mute">Die KI schreibt dir einen warmen Brief über deinen Monat und was du gewachsen bist.</p><div id="rvOut" class="ai"></div><button class="btn" id="rvAI">Brief schreiben lassen</button></div>` : ''}`;
+};
+V.rueckblick.bind = () => {
+  $('#rvSel').onchange = e => { rvMonth = e.target.value; render(); };
+  const b = $('#rvAI'); if (b) b.onclick = async () => {
+    b.disabled = true; $('#rvOut').innerHTML = '<p class="mute">Sali schreibt deinen Brief…</p>';
+    const es = S.entries.filter(e => e.day.slice(0, 7) === rvMonth && LOG_TYPES.includes(e.type)).reverse();
+    try { const text = await callClaude(SYSTEM, `Kontext:\n${context()}\n\nMeine Einträge im ${monthName(rvMonth)}:\n${JSON.stringify(es.map(compact))}\n\nSchreib mir einen warmen, persönlichen Brief (höchstens 300 Wörter) über diesen Monat: Was ich geschafft habe, wo ich gewachsen bin, wie sich mein Selbstwert entwickelt hat, was mir gutgetan hat, und ein liebevoller Gedanke für den nächsten Monat. Keine Überschriften, nur der Brief.`, 4000);
+      await saveEntry('ki', {text, art: 'monat'}, {day: today()}); $('#rvOut').innerHTML = md(text); b.remove();
+    } catch (e) { $('#rvOut').innerHTML = `<p class="note">Das hat nicht geklappt: ${esc(e.message)}</p>`; b.disabled = false; }
+  };
+};
+
+const OPTS = {feel: FEELINGS, gefuehle: FEELINGS, jfeel: FEELINGS, body: BODY, sleepq: SLEEPQ, move: MOVE, care: CARE, themes: THEMES, themen: THEMES, ausloeser: TRIGGERS, impuls: IMPULSES, beduerfnis: NEEDS, anlass: EAT_WHY, wie: EAT_HOW, sym: CYC_SYM, fallen: TRAPS.map(t => t[0])};
+let editId = null;
+function editView(id) {
+  const e = S.entries.find(x => x.id === id); if (!e) return '<p>Eintrag nicht gefunden.</p>';
+  editId = id;
+  const field = (k, v) => {
+    const lab = `<label class="f">${LABELS[k] || k}</label>`;
+    if (Array.isArray(v)) return lab + chipHTML('ed-' + k, OPTS[k] || [], v);
+    if (typeof v === 'number') return lab + `<input type="number" data-ed="${k}" value="${v}" ${k === 'mood' || k === 'energy' ? 'min="1" max="5"' : ''}>`;
+    if (typeof v === 'boolean') return `<label class="check"><input type="checkbox" data-ed="${k}" ${v ? 'checked' : ''}> ${LABELS[k] || k}</label>`;
+    if (k === 'modus' || k === 'art' || k === 'blutung' || k === 'suess') return lab + `<input type="text" data-ed="${k}" value="${esc(v)}">`;
+    return lab + `<div class="tw"><textarea data-ed="${k}" ${String(v).length > 200 ? 'style="min-height:220px"' : ''}>${esc(v)}</textarea>${micBtn}</div>`;
+  };
+  return `<p><a href="#" id="edBack" class="mute">← Zurück</a></p><h1>Bearbeiten</h1><p class="mute">${entryTitle(e)}</p>
+  <div class="card"><label class="f" style="margin-top:0">Datum</label><input type="date" id="edDay" value="${e.day}" max="${e.type === 'plan' ? '' : today()}">
+  ${Object.entries(e.data).map(([k, v]) => field(k, v)).join('')}</div>
+  <div class="row" style="justify-content:space-between"><button class="btn ghost" id="edDel">Löschen</button><button class="btn" id="edSave">Speichern</button></div>`;
+}
+function bindEdit(root) {
+  const e = S.entries.find(x => x.id === editId); if (!e) return;
+  bindChips(root); bindMics(root);
+  $('#edBack').onclick = ev => { ev.preventDefault(); history.back(); };
+  $('#edSave').onclick = async () => {
+    for (const [k, v] of Object.entries(e.data)) {
+      if (Array.isArray(v)) e.data[k] = chipsVal(root, 'ed-' + k);
+      else { const el = root.querySelector(`[data-ed="${k}"]`); if (!el) continue; e.data[k] = typeof v === 'number' ? +el.value : typeof v === 'boolean' ? el.checked : el.value; }
+    }
+    const nd = $('#edDay').value; if (nd && nd !== e.day) { e.day = nd; e.ts = parseDay(nd).getTime() + 12 * 36e5; S.entries.sort((a, b) => b.ts - a.ts); }
+    await updateEntry(e); toast('Gespeichert.'); history.back();
+  };
+  $('#edDel').onclick = async ev => { const b = ev.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delEntry(e.id); toast('Gelöscht.'); history.back(); };
+}
+
 /* ---------- Router & UI ---------- */
 const NAV = [['heute', 'Heute'], ['journal', 'Journal'], ['kalender', 'Kalender'], ['uebungen', 'Übungen'], ['ich', 'Ich']];
 const PARENT = {verlauf: 'ich', einstellungen: 'ich', astro: 'ich', sos: 'ich', muster: 'ich', ziele: 'ich', essen: 'ich', zyklus: 'ich', rituale: 'ich', checkin: 'heute', atmen: 'uebungen'};
@@ -1156,6 +1282,7 @@ function render() {
   const root = $('#view');
   if (r.startsWith('ex-') && EX[r.slice(3)]) { root.innerHTML = wizardView(r.slice(3)); bindWizard(root); }
   else if (r.startsWith('journal')) { const mo = r.split('-')[1] || (new Date().getHours() < 12 ? 'morgen' : new Date().getHours() >= 17 ? 'abend' : 'frei'); root.innerHTML = journalView(mo); bindJournal(root, mo); }
+  else if (r.startsWith('edit-')) { root.innerHTML = editView(r.slice(5)); bindEdit(root); }
   else if (r === 'astro-legung' && window.Cards) { root.innerHTML = legungView(); bindLegung(root); }
   else if (r === 'astro-energie' && window.Cards) { root.innerHTML = energieView(); bindEnergie(root); }
   else if (r.startsWith('ritual-') && RITUALS.find(x => x.id === r.slice(7))) { root.innerHTML = ritualView(r.slice(7)); bindRitual(root, r.slice(7)); }
@@ -1180,6 +1307,6 @@ function celebrate(msg) {
 $('#brand').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="var(--sage)"><path d="M12 21c-1-7 0-12 8-16-1 8-4 13-8 16Z"/><path d="M12 21c-1-5-4-8-9-9 0 5 4 8 9 9Z" opacity=".6"/></svg>Juji`;
 try { speechSynthesis.getVoices(); } catch (e) {}
 
-load().then(() => { if (!arrivalCheck()) render(); });
+load().then(() => { if (!arrivalCheck()) render(); showLock(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(() => {}); } catch (e) {} }
 }
