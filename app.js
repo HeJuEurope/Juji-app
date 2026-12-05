@@ -437,7 +437,8 @@ V.heute = () => {
     ${wdPick ? `<p class="wenn"><b>Wenn</b> ${esc(wdPick.data.wenn)},<br><b>dann</b> ${esc(wdPick.data.dann)}</p>` : `<p class="mute" style="font-size:14px">Tipp: Lege unter <a href="#ziele">Ziele</a> Wenn-dann-Sätze für schwierige Momente an. Sie erscheinen dann hier.</p>`}</div>
   ${plans.length ? `<div class="card"><small>Heute geplant</small>${plans.map(p => `<label class="check"><input type="checkbox" data-plan="${p.id}" ${p.data.done ? 'checked' : ''}> ${p.data.time ? esc(p.data.time) + ' · ' : ''}${esc(p.data.title)}</label>`).join('')}</div>` : ''}
   <div class="card"><small>Gönn dir</small><h3 style="margin:.2em 0">${esc(idea[1])}</h3><div class="row"><button class="btn ghost" data-plan-idea="${esc(idea[1])}">In den Kalender</button><a class="btn ghost" href="#rituale">Mehr Ideen</a></div></div>
-  <div class="card tint"><small>Satz für heute</small><h2 style="margin:.2em 0 0">${esc(seedPick(AFFIRM))}</h2></div>
+  ${(() => { const ps = S.set.personal && S.set.personal.day === addDays(t, -1) ? S.set.personal : null; return `<div class="card tint"><small>Satz für heute${ps ? ' · aus deiner Übung „' + esc(ps.titel) + '“' : ''}</small><h2 style="margin:.2em 0 0">${esc(ps ? ps.text : seedPick(AFFIRM))}</h2></div>`; })()}
+  ${S.set.merk && S.set.merk.from <= t && diffDays(t, S.set.merk.from) < 7 ? `<div class="card merk"><small>Gemerkt aus „${esc(S.set.merk.titel)}“</small><p class="ms">„${esc(S.set.merk.satz)}“</p><p style="margin:.2em 0 8px"><b>Kleiner Schritt:</b> ${esc(S.set.merk.schritt)}</p><button type="button" class="btn ghost" id="merkOk">Erledigt</button></div>` : ''}
   ${window.Cards && window.Lenormand ? (() => { const dk = S.set.deck || 'lenormand', c = cInfo(dk, legIdx(dk, 'tag', 1)[0]); return `<button class="card tcardrow" data-go="astro-legung" id="dayCard"><div style="width:64px;flex:none">${c.svg}</div><div><small>Deine Karte für heute · ${dk === 'lenormand' ? 'Lenormand' : 'Arkana'}</small><h3 style="margin:.15em 0">${c.name}</h3><span class="mute" style="font-size:14px">${c.msg}</span></div></button>`; })() : ''}
   ${cyc ? `<div class="card"><small>Dein Zyklus</small><p style="margin:.2em 0"><b>${cyc.phase}</b>: ${cyc.tip}</p></div>` : ''}
   ${S.set.apiKey ? `<div class="card"><small>Persönlicher Impuls von der KI</small><div id="kiDay" class="ai">${kiToday ? md(kiToday.data.text) : ''}</div>${kiToday ? '' : '<button class="btn full" id="kiDayGo">Impuls für heute holen</button>'}</div>` : ''}
@@ -454,6 +455,7 @@ V.heute.bind = root => {
   root.querySelectorAll('[data-goal],[data-plan]').forEach(c => c.onchange = async () => { const e = S.entries.find(x => x.id === (c.dataset.goal || c.dataset.plan)); if (!e) return; e.data.done = c.checked; await updateEntry(e); if (c.checked) celebrate('Wunderbar, abgehakt!'); });
   root.querySelectorAll('[data-plan-idea]').forEach(b => b.onclick = () => { S.planDraft = {title: b.dataset.planIdea}; go('kalender'); });
   const k = $('#kiDayGo'); if (k) k.onclick = () => runAI('tag', $('#kiDay'), k);
+  const mo = $('#merkOk'); if (mo) mo.onclick = async () => { S.set.merk = null; await saveSet(); celebrate('Wunderbar.'); render(); };
   const bn = $('#bkNow'); if (bn) bn.onclick = () => { exportBackup(); render(); };
   const bl = $('#bkLater'); if (bl) bl.onclick = async () => { S.set.backupSnooze = Date.now(); await saveSet(); render(); };
 };
@@ -853,6 +855,12 @@ V.muster = () => {
   if (st.angstHiSleep != null && st.angstLoSleep != null && Math.abs(st.angstHiSleep - st.angstLoSleep) >= .7) hints.push(`An Tagen mit viel Angst hattest du im Schnitt ${st.angstHiSleep.toFixed(1)} Stunden geschlafen, an ruhigeren Tagen ${st.angstLoSleep.toFixed(1)}.`);
   if (st.traps[0]) hints.push(`Deine häufigste Denkfalle ist „${esc(st.traps[0][0])}“. Gut, sie zu kennen: Dann fällt sie dir schneller auf.`);
   if (st.impulses[0]) hints.push(`In Beziehungsmomenten taucht oft der Impuls „${esc(st.impulses[0][0])}“ auf, meist mit dem Bedürfnis nach ${esc(st.needs[0] ? st.needs[0][0] : '…')}.`);
+  Object.keys(XV).forEach(k => {
+    const ss = S.entries.filter(e => e.ex === k).flatMap(e => k === 'ohr' ? (e.data.skalaNach != null ? [{vor: e.data.skalaVor, nach: e.data.skalaNach}] : []) : (e.data.skalen || []));
+    if (!ss.length) return;
+    const av = f => (ss.reduce((a, x) => a + x[f], 0) / ss.length).toFixed(1).replace('.', ',');
+    hints.push(`<a href="#${k}">${XV[k].title}</a> (${ss.length}×): Auf die Frage „${XG[k].skala}“ hast du vorher im Schnitt ${av('vor')} gewählt, danach ${av('nach')}.`);
+  });
   const lastAI = S.entries.find(e => e.type === 'ki' && e.data.art !== 'tag');
   return `${back('ich', 'Ich')}<h1>Muster</h1><p class="mute">Die letzten 30 Tage. ${st.ci.length} Check-ins, ${st.es.length} Einträge insgesamt.</p>
   <div class="card"><h3>Stimmung, Energie & Süßes, 14 Tage</h3><div class="bars">${bars}</div>
@@ -1400,6 +1408,49 @@ function bindEdit(root) {
   $('#edDel').onclick = async ev => { const b = ev.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delEntry(e.id); toast('Gelöscht.'); history.back(); };
 }
 
+/* Anleitung & Rückmeldung für die neuen Übungen (fest hinterlegt, ohne KI) */
+const XG = {
+  kreise: {wozu: 'Wenn es uns schlecht geht, sehen wir oft nur, was fehlt. Diese Übung aus der systemischen Beratung lenkt den Blick auf das, was dich schon trägt.', wirkt: 'Du siehst schwarz auf weiß, wie viel Halt du hast. Besonders die inneren Kreise zeigen dir: Ein Teil deines Werts hängt nicht davon ab, ob dich gerade jemand bestätigt.', dauer: '10 bis 15 Minuten. Du kannst jederzeit ergänzen.', skala: 'Wie getragen fühlst du dich gerade?', lo: 'gar nicht', hi: 'ganz und gar', merk: 'Ich bin getragen, auch wenn ich es gerade nicht spüre.'},
+  ohr: {wozu: 'Für eine Situation, die dich nicht loslässt: ein Gespräch, das anders lief als gedacht, eine Nachricht, eine laute Umgebung. Im Kopf vermischen sich dann Gedanken, Gefühle und Tatsachen zu einem lauten Knäuel.', wirkt: 'Du sortierst das Knäuel. Studien zeigen: Wer ein Gefühl benennt, beruhigt damit messbar das Stresszentrum im Gehirn. Und wer Gedanken von Tatsachen trennt, merkt oft, dass die Situation kleiner ist als das Gedankenkarussell.', dauer: '5 bis 10 Minuten.', skala: 'Wie laut ist es gerade in dir?', lo: 'ganz still', hi: 'sehr laut', inv: true, merk: 'Ein Gedanke ist ein Gedanke, kein Fakt. Ein Gefühl ist ein Gefühl, kein Befehl.'},
+  jahreskreis: {wozu: 'Am Jahresende bleiben oft nur die lauten Momente hängen, meist die schweren. Der Kreis holt das ganze Jahr zurück, Monat für Monat, und macht daraus eine zusammenhängende Geschichte.', wirkt: 'Wenn wir Erlebtes als Geschichte erzählen, verknüpft das Gehirn Erinnerungen mit Gefühlen und ordnet sie ein. Das zeigt dir Entwicklungen, die du im Alltag nicht bemerkst, und alles, was du geschafft hast.', dauer: '20 bis 40 Minuten. Du kannst auch an mehreren Abenden schreiben, Juji speichert alles.', skala: 'Wie freundlich blickst du gerade auf dein Jahr?', lo: 'gar nicht', hi: 'sehr freundlich', merk: 'Mein Jahr war mehr als seine schwersten Momente.'},
+  lebensbereiche: {wozu: 'Gute Vorsätze scheitern oft, weil sie zu groß sind und Druck machen. Hier schaust du stattdessen auf zehn Lebensbereiche: erst freundlich zurück, dann neugierig nach vorn.', wirkt: 'Du erkennst, was schon gut läuft und was du behalten willst. Und du findest ein, zwei Bereiche für eine kleine Veränderung. Kleine Schritte halten nachweislich viel länger als große Vorsätze.', dauer: 'Rund 30 Minuten für beide Teile. Du musst nicht alle Bereiche füllen, drei bis fünf reichen.', skala: 'Wie klar fühlst du dich mit Blick auf das neue Jahr?', lo: 'gar nicht', hi: 'ganz klar', merk: 'Ich muss kein neuer Mensch werden. Kleine Schritte reichen.'}
+};
+S.xVor = S.xVor || {};
+function introHTML(k) {
+  const g = XG[k], v = S.xVor[k] != null ? S.xVor[k] : 5;
+  return `<div class="card intro"><div class="introgrid"><div><small>Wozu</small><p>${g.wozu}</p></div><div><small>Was es bewirkt</small><p>${g.wirkt}</p></div></div><p class="mute" style="margin:.2em 0 12px">⏱ ${g.dauer}</p>
+  <div class="skala"><label class="f" style="margin-top:0">Bevor du startest: ${g.skala} <b data-skv>${v}</b> von 10</label><input type="range" min="0" max="10" value="${v}" data-skala="vor"><div class="row mute" style="justify-content:space-between;font-size:12px"><span>0 · ${g.lo}</span><span>10 · ${g.hi}</span></div></div></div>`;
+}
+const hint = (t, bsp) => `<p class="hint">${t}</p>${bsp ? `<details class="bsp"><summary>Beispiel</summary><p>${bsp}</p></details>` : ''}`;
+function bindIntro(root, k) { const r = root.querySelector('[data-skala="vor"]'); if (r) r.oninput = () => { S.xVor[k] = +r.value; root.querySelector('[data-skv]').textContent = r.value; }; }
+const plain = h => String(h).replace(/<[^>]+>/g, '');
+function showFinish(k, o) {
+  const g = XG[k], vor = S.xVor[k] != null ? S.xVor[k] : 5, merk = o.merk || g.merk;
+  const box = $('#xFin'); if (!box) return;
+  box.innerHTML = `<div class="card fin"><div class="finhead">${I.star2}<div><small>Geschafft</small><h2 style="margin:0">Schön, dass du dir die Zeit genommen hast</h2></div></div>
+  <h3>Deine Zusammenfassung</h3>${o.summary}
+  <h3>Und jetzt?</h3><label class="f" style="margin-top:0">${g.skala} <b data-skn>${vor}</b> von 10</label><input type="range" min="0" max="10" value="${vor}" data-skala="nach"><div class="row mute" style="justify-content:space-between;font-size:12px"><span>0 · ${g.lo}</span><span>10 · ${g.hi}</span></div><p class="einord" id="skMsg">Vorher hast du ${vor} gewählt. Verschieb den Regler, wenn sich etwas verändert hat.</p>
+  ${o.rules.length ? `<h3>Was das bedeutet</h3>${o.rules.map(r => `<p class="einord">${r}</p>`).join('')}` : ''}
+  <div class="merk"><small>Merksatz</small><p class="ms">„${esc(merk)}“</p><small>Kleiner Schritt</small><p>${o.schritt}</p><button type="button" class="btn ghost" id="xPin">Für morgen auf die Startseite</button>${o.extra || ''}</div>
+  <button type="button" class="btn full" id="xDone" style="margin-top:14px">Fertig</button></div>`;
+  let nach = vor;
+  const msg = () => { const imp = g.inv ? vor - nach : nach - vor;
+    $('#skMsg').innerHTML = imp > 0 ? (o.skUp ? o.skUp(vor, nach) : `Von ${vor} auf ${nach}. Die Übung hat dir gutgetan, und das hast du selbst bewirkt.`)
+      : imp < 0 ? (o.skDown ? o.skDown(vor, nach) : `Von ${vor} auf ${nach}. Manchmal wird es beim Hinschauen erst einmal schwerer. Das ist normal und heißt nicht, dass du etwas falsch gemacht hast. Gönn dir jetzt etwas Beruhigendes, zum Beispiel den <a href="#atmen">Atemkreis</a>.`)
+      : `Gleich geblieben bei ${vor}. Auch das ist in Ordnung. Manches wirkt erst in den nächsten Tagen.`; };
+  box.querySelector('[data-skala="nach"]').oninput = e => { nach = +e.target.value; box.querySelector('[data-skn]').textContent = nach; msg(); };
+  $('#xPin').onclick = async () => { S.set.merk = {satz: merk, schritt: plain(o.schritt), from: addDays(today(), 1), titel: XV[k].title}; await saveSet(); $('#xPin').textContent = 'Ist gemerkt ✓'; $('#xPin').disabled = true; };
+  if (o.bindExtra) o.bindExtra(box);
+  $('#xDone').onclick = async () => {
+    clearTimeout(xTimer);
+    await o.onDone(vor, nach);
+    if (o.personal) { S.set.personal = {text: o.personal, day: today(), titel: XV[k].title}; await saveSet(); }
+    delete S.xVor[k]; celebrate('Gut gemacht.'); go('uebungen');
+  };
+  box.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+const addSkala = (d, vor, nach) => { d.skalen = [...(d.skalen || []), {day: today(), vor, nach}]; return d; };
+
 /* ---------- Schreibübungen & Kreise der Unterstützung (v5) ---------- */
 const XV = {
   jahreskreis: {title: 'Jahreskreis', sub: 'Dein Jahr als zusammenhängende Geschichte', group: 'Schreiben & Rückblick'},
@@ -1452,35 +1503,56 @@ V.jahreskreis = () => {
   const e = living('jahreskreis', jahr);
   jk = {sel: jk && jk.data.jahr === jahr ? jk.sel : null, data: e ? JSON.parse(JSON.stringify(e.data)) : {jahr, monate: {}, faden: '', ueberwunden: '', vergessen: '', stolz: ''}};
   return `${back('uebungen', 'Übungen')}<h1>Jahreskreis ${esc(jahr)}</h1>
-  <p class="mute">Statt Monat für Monat einzeln zu betrachten, siehst du dein Jahr hier als Kreis. So entsteht eine zusammenhängende Geschichte: Dein Gehirn verknüpft Erinnerungen mit Gefühlen, und du entdeckst Entwicklungen, Vergessenes und das, was du gemeistert hast.</p>
+  ${introHTML('jahreskreis')}
   <div class="seg">${[nowYear() - 1, nowYear(), nowYear() + 1].map(y => `<a href="#" data-jky="${y}" class="${String(y) === jahr ? 'on' : ''}">${y}</a>`).join('')}</div>
-  <div class="card" style="text-align:center"><div id="jkSvg">${jkSvg()}</div><small>Tippe auf einen Monat. Du kannst in beliebiger Reihenfolge schreiben.</small></div>
+  <div class="card" style="text-align:center"><div id="jkSvg">${jkSvg()}</div><p class="hint" style="text-align:left"><b>1. Erinnern:</b> Nimm dir Fotos, Kalender oder Nachrichten zur Hand. <b>2. Monat für Monat:</b> Tippe einen Monat an. Die Reihenfolge ist egal. Juji zeigt dir dort, was du in der App eingetragen hast.</p></div>
   <div id="jkEdit"></div>
-  <div class="card tint"><h2>Deine Geschichte</h2><p class="mute">Wenn du ein paar Monate gefüllt hast: Schau auf den ganzen Kreis.</p>
+  <div class="card tint"><h2>Deine Geschichte</h2>${hint('<b>3. Auf den ganzen Kreis schauen:</b> Wenn du ein paar Monate gefüllt hast, tritt einen Schritt zurück. Was fällt dir auf, wenn du alles zusammen siehst?', 'Roter Faden: Ich habe gelernt, öfter Nein zu sagen.')}
   <label class="f">Welcher rote Faden zieht sich durch dein Jahr?</label><div class="tw"><textarea data-jk="faden" placeholder="z. B. Ich habe gelernt, öfter Nein zu sagen.">${esc(jk.data.faden)}</textarea>${micBtn}</div>
   <label class="f">Was hast du überwunden oder gemeistert?</label><div class="tw"><textarea data-jk="ueberwunden">${esc(jk.data.ueberwunden)}</textarea>${micBtn}</div>
   <label class="f">Was hattest du schon fast vergessen?</label><div class="tw"><textarea data-jk="vergessen">${esc(jk.data.vergessen)}</textarea>${micBtn}</div>
   <label class="f">Worauf bist du stolz?</label><div class="tw"><textarea data-jk="stolz">${esc(jk.data.stolz)}</textarea>${micBtn}</div>
-  <button class="btn full" id="jkStory" style="margin-top:12px">Als Geschichte lesen</button></div>
-  <div id="jkRead"></div><small class="mute">Wird automatisch gespeichert.</small>`;
+  <p class="hint" style="margin-top:14px"><b>4. Als Geschichte lesen:</b> Juji setzt alles zusammen. Lies es einmal in Ruhe, gern laut.</p><button class="btn full" id="jkStory">Als Geschichte lesen</button></div>
+  <div id="jkRead"></div><small class="mute">Wird automatisch gespeichert. Du kannst jederzeit weiterschreiben.</small>
+  <button class="btn full" id="xFinGo" style="margin-top:12px">Für heute abschließen</button><div id="xFin"></div>`;
 };
 function jkEditor() {
   const box = $('#jkEdit'); if (!box) return;
   if (jk.sel == null) { box.innerHTML = ''; return; }
   const m = MONTHS[jk.sel], d = jk.data.monate[m] || {};
   box.innerHTML = `<div class="card" style="border-left:6px solid ${SEASON_D[jk.sel]}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${m}</h2><div class="row"><button class="x" data-jkn="-1">‹ zurück</button><button class="x" data-jkn="1">weiter ›</button></div></div>
-  ${monthHint(jk.data.jahr, jk.sel)}<p class="mute" style="font-size:14px">Hilft dir beim Erinnern: Fotos, Kalender oder Nachrichten aus dem ${m}.</p>
-  <label class="f">Was ist passiert? Was war wichtig?</label><div class="tw"><textarea data-jkm="was" placeholder="Begegnungen, Orte, Entscheidungen, kleine Momente …">${esc(d.was || '')}</textarea>${micBtn}</div>
-  <label class="f">Welches Gefühl verbindest du mit diesem Monat?</label><div class="tw"><input type="text" data-jkm="gefuehl" value="${esc(d.gefuehl || '')}" placeholder="z. B. Aufbruch, Erschöpfung, Leichtigkeit">${micBtn}</div></div>`;
+  ${monthHint(jk.data.jahr, jk.sel)}<label class="f">Was ist passiert? Was war wichtig?</label>${hint('Schreib auf, was dir einfällt, auch Kleines. Wenn dir nichts einfällt, ist das in Ordnung: Schreib „ruhig“ oder „weiß nicht mehr“. Auch das gehört zur Geschichte.', 'März: Umzug in die neue Wohnung. Ich habe zum ersten Mal allein Regale aufgebaut.')}<div class="tw"><textarea data-jkm="was" placeholder="Begegnungen, Orte, Entscheidungen, kleine Momente …">${esc(d.was || '')}</textarea>${micBtn}</div>
+  <label class="f">Welches Gefühl verbindest du mit diesem Monat?</label>${hint('Ein Wort reicht.', 'Aufbruch, Erschöpfung, Leichtigkeit')}<div class="tw"><input type="text" data-jkm="gefuehl" value="${esc(d.gefuehl || '')}" placeholder="z. B. Aufbruch, Erschöpfung, Leichtigkeit">${micBtn}</div></div>`;
   bindMics(box);
   box.querySelectorAll('[data-jkm]').forEach(i => i.oninput = () => { const mm = jk.data.monate[m] = jk.data.monate[m] || {}; mm[i.dataset.jkm] = i.value; jkSave(); });
   box.querySelectorAll('[data-jkn]').forEach(b => b.onclick = () => { jk.sel = (jk.sel + +b.dataset.jkn + 12) % 12; $('#jkSvg').innerHTML = jkSvg(); jkEditor(); });
 }
 const jkSave = () => autosave(() => { const d = JSON.parse(JSON.stringify(jk.data)); Object.keys(d.monate).forEach(k => { if (!d.monate[k].was && !d.monate[k].gefuehl) delete d.monate[k]; }); persistLiving('schreiben', 'jahreskreis', d, d.jahr); $('#jkSvg') && ($('#jkSvg').innerHTML = jkSvg()); });
+const HEAVY = ['schwer', 'traur', 'erschöpf', 'angst', 'ängst', 'trauer', 'einsam', 'stress', 'überford', 'wut', 'wütend', 'leer', 'müde', 'krise', 'schmerz', 'verlust', 'streit', 'krank', 'sorge', 'chaos', 'druck'];
+const LIGHT = ['froh', 'freude', 'leicht', 'aufbruch', 'glück', 'dankbar', 'ruhig', 'ruhe', 'liebe', 'verbunden', 'stolz', 'hoffnung', 'frei', 'neubeginn', 'neu', 'mut', 'sonne', 'urlaub', 'lebendig', 'kraft'];
+function jkFinish() {
+  const d = jk.data, ms = MONTHS.map((m, i) => [m, d.monate[m]]).filter(x => x[1] && (x[1].was || x[1].gefuehl));
+  const feels = ms.map(x => (x[1].gefuehl || '').trim()).filter(Boolean), cnt = {}; feels.forEach(f => cnt[f] = (cnt[f] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+  const isH = f => HEAVY.some(w => f.toLowerCase().includes(w)), isL = f => LIGHT.some(w => f.toLowerCase().includes(w));
+  const hv = feels.filter(isH), lt = feels.filter(f => isL(f) && !isH(f)), rules = [];
+  if (d.ueberwunden) rules.push(`Du hast <b>${esc(d.ueberwunden)}</b> gemeistert. Halte kurz inne: Das hast du geschafft, mit allem, was dazugehörte. Solche Erfahrungen sind Beweise für deine Stärke, gerade wenn Selbstzweifel laut werden.`);
+  if (hv.length && lt.length) rules.push(`Dein Jahr hatte beides: „${esc(hv[0])}“ und „${esc(lt[0])}“. Das Schwere hat das Leichte nicht ausgelöscht. Beides gehört zu dir.`);
+  else if (hv.length >= 3 && !lt.length) rules.push('Das war ein schweres Jahr. Dass du es trotzdem aufgeschrieben hast, zeigt Mut. Schau besonders auf das, was du gemeistert hast: Du bist hier, du hast es durchgestanden. Wenn dich etwas sehr belastet, sprich mit einem Menschen darüber, dem du vertraust.');
+  if (d.vergessen) rules.push(`Genau deshalb lohnt sich der Kreis: Ohne ihn wäre „${esc(d.vergessen)}“ vielleicht verloren gegangen.`);
+  if (ms.length < 6) rules.push('Ein halbes Jahr ist schon eine Geschichte. Die anderen Monate kannst du jederzeit nachtragen.');
+  showFinish('jahreskreis', {
+    summary: `<p>Du hast <b>${ms.length} von 12</b> Monaten gefüllt.${top.length ? ` Deine häufigsten Gefühle: ${top.map(f => `<span class="tag">${esc(f)}</span>`).join(' ')}` : ''}</p>${d.faden ? `<p>Dein roter Faden: <b>${esc(d.faden)}</b></p>` : ''}${d.stolz ? `<p>Darauf bist du stolz: <b>${esc(d.stolz)}</b></p>` : ''}`,
+    rules, skUp: (v, n) => `Von ${v} auf ${n}: Du blickst jetzt freundlicher auf dein Jahr. Das ist die Wirkung des Erzählens: Aus einzelnen Momenten wird ein Weg.`,
+    schritt: d.faden ? `Nimm „${esc(d.faden)}“ mit ins nächste Jahr. Magst du daraus bei den <a href="#lebensbereiche">Lebensbereichen</a> einen Ausblick machen?` : 'Magst du bei den <a href="#lebensbereiche">Lebensbereichen</a> einen Ausblick auf das neue Jahr machen?',
+    personal: d.ueberwunden ? `Du hast ${d.ueberwunden} gemeistert. Diese Kraft ist noch da.` : 'Dein Jahr war mehr als seine schwersten Momente.',
+    onDone: (v, n) => persistLiving('schreiben', 'jahreskreis', addSkala(JSON.parse(JSON.stringify(jk.data)), v, n), jk.data.jahr).then(e => { jk.data.skalen = e.data.skalen; })
+  });
+}
 V.jahreskreis.bind = root => {
-  bindMics(root); jkEditor();
+  bindMics(root); jkEditor(); bindIntro(root, 'jahreskreis'); $('#xFinGo').onclick = jkFinish;
   $('#jkSvg').addEventListener('click', ev => { const g = ev.target.closest('[data-m]'); if (!g) return; jk.sel = +g.dataset.m; $('#jkSvg').innerHTML = jkSvg(); jkEditor(); $('#jkEdit').scrollIntoView({behavior: 'smooth', block: 'start'}); });
-  root.querySelectorAll('[data-jky]').forEach(a => a.onclick = ev => { ev.preventDefault(); clearTimeout(xTimer); S.jkYear = +a.dataset.jky; jk = null; render(); });
+  root.querySelectorAll('[data-jky]').forEach(a => a.onclick = async ev => { ev.preventDefault(); clearTimeout(xTimer); if (Object.keys(jk.data.monate).length || jk.data.faden || jk.data.ueberwunden || jk.data.vergessen || jk.data.stolz) await persistLiving('schreiben', 'jahreskreis', JSON.parse(JSON.stringify(jk.data)), jk.data.jahr); S.jkYear = +a.dataset.jky; jk = null; render(); });
   root.querySelectorAll('[data-jk]').forEach(i => i.oninput = () => { jk.data[i.dataset.jk] = i.value; jkSave(); });
   $('#jkStory').onclick = () => {
     const parts = MONTHS.map((m, i) => [m, i, jk.data.monate[m]]).filter(x => x[2] && (x[2].was || x[2].gefuehl));
@@ -1499,26 +1571,46 @@ const ohrSvg = `<svg viewBox="0 0 120 140" class="ohr" aria-hidden="true"><defs>
   <path d="M42 58c0-16 10-26 22-26 13 0 22 10 20 24-2 12-14 14-18 24-3 8 0 18-8 18" fill="none" stroke="var(--sage-d)" stroke-width="5" stroke-linecap="round"/>
   <path d="M56 62c0-6 4-10 9-10" fill="none" stroke="var(--sage-d)" stroke-width="4" stroke-linecap="round"/>
   <g class="waves" fill="none" stroke="var(--apri)" stroke-width="3" stroke-linecap="round"><path d="M104 50c6 6 6 18 0 24"/><path d="M112 42c10 10 10 30 0 40"/></g></svg>`;
-V.ohr = () => `${back('uebungen', 'Übungen')}<div class="ohrhead">${ohrSvg}<div><h1 style="margin:0">Das Ohr</h1><p class="mute" style="margin:.3em 0 0">Für eine Situation, die in dir nachhallt: ein Gespräch, das anders lief als gedacht, eine überraschende Nachricht, eine laute Umgebung. Du trennst, was du denkst, von dem, was du fühlst. So wird es leiser.</p></div></div>
-  <div class="card"><h3>Was hallt nach?</h3><div class="tw"><textarea id="oSit" placeholder="Beschreib die Situation in ein, zwei Sätzen.">${''}</textarea>${micBtn}</div>
-  <label class="f">Was ist dir zu laut?</label>${chipHTML('oLoud', LOUD)}</div>
+V.ohr = () => `${back('uebungen', 'Übungen')}<div class="ohrhead">${ohrSvg}<div><h1 style="margin:0">Das Ohr</h1><p class="mute" style="margin:.3em 0 0">Wenn eine Situation in dir nachhallt.</p></div></div>
+  ${introHTML('ohr')}
+  <div class="card"><h3>1 · Was hallt nach?</h3>${hint('Beschreib die Situation in ein, zwei Sätzen, wie in einer Nachricht an eine Freundin.', 'Mein Chef hat im Meeting gesagt, mein Bericht sei „ausbaufähig“.')}<div class="tw"><textarea id="oSit" placeholder="Was ist passiert?"></textarea>${micBtn}</div>
+  <label class="f">2 · Was ist dir zu laut?</label>${hint('Tippe an, was gerade am meisten Lärm macht. Mehrere sind erlaubt.')}${chipHTML('oLoud', LOUD)}</div>
   <div class="split">
-    <div class="card half"><div class="halfhead">💭 Gedanken</div><small>Was geht dir durch den Kopf?</small><div class="tw"><textarea id="oThink" placeholder="Ich denke, dass …"></textarea>${micBtn}</div>
-      <label class="f">Was passiert gerade wirklich? (nur Fakten)</label><div class="tw"><textarea id="oFact" placeholder="Ohne Deutung, wie eine Kamera."></textarea>${micBtn}</div></div>
-    <div class="card half warm"><div class="halfhead">❤ Gefühle</div><small>Was hast du in diesem Moment gefühlt?</small>${chipHTML('oFeel', FEELINGS)}
+    <div class="card half"><div class="halfhead">💭 Gedanken</div>${hint('3 · Was geht dir durch den Kopf? Ungefiltert, gern mit „Ich denke, dass …“', 'Ich denke, er hält mich für unfähig. Ich hätte mich besser vorbereiten müssen.')}<div class="tw"><textarea id="oThink" placeholder="Ich denke, dass …"></textarea>${micBtn}</div>
+      <label class="f">4 · Was ist wirklich passiert?</label>${hint('Nur das, was eine Kamera aufgenommen hätte, ohne Deutung.', 'Er hat ein Wort gesagt. Danach ging das Meeting normal weiter.')}<div class="tw"><textarea id="oFact" placeholder="Ohne Deutung, wie eine Kamera."></textarea>${micBtn}</div></div>
+    <div class="card half warm"><div class="halfhead">❤ Gefühle</div>${hint('5 · Was hast du in diesem Moment gefühlt? Tippe an, was passt.', 'beschämt, gereizt')}${chipHTML('oFeel', FEELINGS)}
       <label class="f">Wo spürst du es im Körper?</label><div class="tw"><input type="text" id="oBody" placeholder="z. B. Enge im Hals">${micBtn}</div></div>
   </div>
-  <div class="card"><h3>Muss ich reagieren?</h3>${chipHTML('oReact', REACT, [], true)}<label class="f">Wenn ja: Was wäre ein erster, kleiner Schritt?</label><div class="tw"><input type="text" id="oStep">${micBtn}</div></div>
-  <div class="card tint"><h3>Was brauche ich?</h3>${chipHTML('oNeed', OHR_NEEDS)}<div class="tw" style="margin-top:8px"><input type="text" id="oNeedT" placeholder="Und wie kannst du es dir heute geben?">${micBtn}</div></div>
-  <button class="btn full" id="oSave">Ablegen</button>`;
+  <div class="card"><h3>6 · Muss ich reagieren?</h3>${hint('Nicht alles verlangt eine Antwort. Manches darf einfach verklingen.', 'Ja, aber später. Ich frage ihn morgen, was genau er sich anders wünscht.')}${chipHTML('oReact', REACT, [], true)}<label class="f">Wenn ja: Was wäre ein erster, kleiner Schritt?</label><div class="tw"><input type="text" id="oStep">${micBtn}</div></div>
+  <div class="card tint"><h3>7 · Was brauche ich?</h3>${hint('Das ist der wichtigste Schritt. Was würde dir jetzt guttun, und wie kannst du es dir heute geben?', 'Ruhe. Ich gehe nach der Arbeit eine Runde spazieren.')}${chipHTML('oNeed', OHR_NEEDS)}<div class="tw" style="margin-top:8px"><input type="text" id="oNeedT" placeholder="Und wie kannst du es dir heute geben?">${micBtn}</div></div>
+  <button class="btn full" id="oSave">Ablegen</button><div id="xFin"></div>`;
 V.ohr.bind = root => {
-  bindChips(root); bindMics(root);
+  bindChips(root); bindMics(root); bindIntro(root, 'ohr');
   $('#oSave').onclick = async () => {
     const v = id => $('#' + id).value.trim();
     if (!v('oSit') && !v('oThink')) return toast('Schreib erst kurz, was nachhallt.');
-    await saveEntry('schreiben', {situation: v('oSit'), zuLaut: chipsVal(root, 'oLoud'), gedanken: v('oThink'), fakten: v('oFact'), gefuehle: chipsVal(root, 'oFeel'), koerper: v('oBody'), reagieren: chipsVal(root, 'oReact').join(''), schritt: v('oStep'), brauche: chipsVal(root, 'oNeed'), braucheWie: v('oNeedT')}, {ex: 'ohr'});
+    const d = {situation: v('oSit'), zuLaut: chipsVal(root, 'oLoud'), gedanken: v('oThink'), fakten: v('oFact'), gefuehle: chipsVal(root, 'oFeel'), koerper: v('oBody'), reagieren: chipsVal(root, 'oReact').join(''), schritt: v('oStep'), brauche: chipsVal(root, 'oNeed'), braucheWie: v('oNeedT'), skalaVor: S.xVor.ohr != null ? S.xVor.ohr : 5};
+    const e = await saveEntry('schreiben', d, {ex: 'ohr'});
     const wasBack = S.forDay; S.forDay = null;
-    celebrate('Abgelegt. Es darf jetzt leiser werden.'); go(wasBack ? 'kalender' : 'uebungen');
+    $('#oSave').hidden = true;
+    const wc = t => t.split(/\s+/).filter(Boolean).length, rules = [];
+    const abs = (d.gedanken.match(/\b(immer|nie|niemals|alle|alles|niemand|keiner|muss|müsste|sollte|hätte)\b/i) || [])[1];
+    if (abs) rules.push(`Juji hat in deinen Gedanken das Wort „${esc(abs)}“ gefunden. Solche Wörter machen eine Situation größer, als sie ist. Frag dich: Stimmt das wirklich so absolut?`);
+    if (d.fakten && d.gedanken && wc(d.fakten) * 2 <= wc(d.gedanken)) rules.push(`Schau mal: Die Tatsachen passen in ${wc(d.fakten)} Wörter, deine Gedanken brauchen ${wc(d.gedanken)}. Der größte Teil des Lärms entsteht in deinem Kopf. Das macht ihn nicht unwichtig, aber veränderbar.`);
+    if (d.reagieren === 'Nein, ich darf es lassen') rules.push('Du hast entschieden, nicht zu reagieren. Das ist eine bewusste Grenze und kein Wegducken.');
+    else if (d.reagieren.startsWith('Ja')) rules.push(`Du hast einen Schritt geplant${d.schritt ? `: <b>${esc(d.schritt)}</b>` : ''}. Eine Reaktion aus Ruhe ist meist klarer als eine aus dem ersten Gefühl heraus.`);
+    else if (d.reagieren) rules.push('Du musst das nicht sofort wissen. Schlaf eine Nacht darüber. Morgen sieht es oft anders aus.');
+    if (d.gefuehle.length) rules.push(`Du hast ${d.gefuehle.length === 1 ? 'dein Gefühl' : 'deine Gefühle'} benannt: ${d.gefuehle.map(esc).join(', ')}. Allein das Benennen nimmt einem Gefühl schon etwas von seiner Wucht.`);
+    const need = [...d.brauche, d.braucheWie].filter(Boolean).join(', ');
+    showFinish('ohr', {
+      summary: `<div class="split"><div class="half card"><div class="halfhead">💭 Gedanken</div><p style="margin:0;white-space:pre-wrap">${esc(d.gedanken || '–')}</p></div><div class="half card warm"><div class="halfhead">❤ Gefühle</div><p style="margin:0">${esc(d.gefuehle.join(', ') || '–')}${d.koerper ? `<br><small>Im Körper: ${esc(d.koerper)}</small>` : ''}</p></div></div>${d.fakten ? `<p><b>Was wirklich passiert ist:</b> ${esc(d.fakten)}</p>` : ''}${need ? `<p><b>Was du brauchst:</b> ${esc(need)}</p>` : ''}`,
+      rules,
+      skUp: (a, b) => `Die Lautstärke in dir war ${a} und ist jetzt ${b}. Du hast es leiser gemacht, allein durchs Sortieren. Das ist keine Einbildung, genau so wirkt Benennen. Du kannst das jederzeit wieder tun.`,
+      skDown: (a, b) => `Die Lautstärke war ${a} und ist jetzt ${b}. Manchmal wird es beim Hinschauen erst einmal lauter. Das ist normal und heißt nicht, dass du etwas falsch gemacht hast. Gönn dir jetzt etwas Beruhigendes, zum Beispiel den <a href="#atmen">Atemkreis</a>.`,
+      schritt: `Gib dir heute, was du gebraucht hast: ${esc(need || 'einen ruhigen Moment für dich')}.`,
+      personal: need ? `Du darfst dir heute geben, was du brauchst: ${need}.` : 'Ein Gedanke ist ein Gedanke, kein Fakt.',
+      onDone: async (a, b) => { e.data.skalaNach = b; await updateEntry(e); if (wasBack) S.forDay = null; }
+    });
   };
 };
 
@@ -1540,21 +1632,49 @@ V.lebensbereiche = () => {
   lb = {data: e ? JSON.parse(JSON.stringify(e.data)) : {jahr, rueck: {}, aus: {}}};
   const sec = tab === 'rueck' ? lb.data.rueck : lb.data.aus;
   return `${back('uebungen', 'Übungen')}<h1>Lebensbereiche statt Vorsätze</h1>
-  <p class="mute">Vorsätze setzen oft unter Druck. Hier schaust du erst freundlich zurück und dann neugierig nach vorn. Es geht um Balance und kleine Veränderungen, nicht um ein neues Ich.</p>
+  ${introHTML('lebensbereiche')}
   <div class="seg"><a href="#" data-lbt="rueck" class="${tab === 'rueck' ? 'on' : ''}">Rückblick ${jahr}</a><a href="#" data-lbt="aus" class="${tab === 'aus' ? 'on' : ''}">Ausblick ${+jahr + 1}</a></div>
+  <p class="hint">${tab === 'rueck' ? `<b>So geht's:</b> Öffne einen Bereich und schieb den Regler: Wie zufrieden warst du ${jahr}? Das erste Gefühl zählt. Das Lebensrad zeigt dir sofort das Bild. Dann beantworte die drei Fragen, ohne Vorwurf an dich.` : `<b>So geht's:</b> Wie viel Aufmerksamkeit soll jeder Bereich ${+jahr + 1} bekommen? Das erscheint im Rad als gestrichelte Linie. Die kleine Veränderung darf wirklich klein sein, so klein, dass es fast zu leicht wirkt.`}</p>
   <div class="card" style="text-align:center" id="lbWheel">${lbWheel()}</div>
   ${AREAS.map((a, i) => { const d = sec[a] || {}, filled = LB_Q[tab].some(([k]) => d[k]);
     return `<details class="card lbarea" ${filled ? '' : ''}><summary><span class="num">${i + 1}</span> ${a}${filled ? ' <span class="tag">✓</span>' : ''}</summary>
     ${tab === 'rueck' ? `<label class="f">Wie zufrieden warst du ${jahr}? <span data-lbv="${i}">${d.zufrieden != null ? d.zufrieden : 5}</span> von 10</label><input type="range" min="0" max="10" value="${d.zufrieden != null ? d.zufrieden : 5}" data-lb="${i}|zufrieden">`
       : `<label class="f">Wie viel Aufmerksamkeit soll der Bereich bekommen? <span data-lbv="${i}">${d.wichtig != null ? d.wichtig : 5}</span> von 10</label><input type="range" min="0" max="10" value="${d.wichtig != null ? d.wichtig : 5}" data-lb="${i}|wichtig">`}
-    ${LB_Q[tab].map(([k, q]) => `<label class="f">${q}</label><div class="tw"><textarea data-lb="${i}|${k}">${esc(d[k] || '')}</textarea>${micBtn}</div>`).join('')}</details>`; }).join('')}
+    ${LB_Q[tab].map(([k, q]) => `<label class="f">${q}</label>${LB_BSP[k] ? hint('', LB_BSP[k]).replace('<p class="hint"></p>', '') : ''}<div class="tw"><textarea data-lb="${i}|${k}">${esc(d[k] || '')}</textarea>${micBtn}</div>`).join('')}</details>`; }).join('')}
   ${tab === 'aus' ? `<div class="card tint"><h3>Mein Satz für ${+jahr + 1}</h3><div class="tw"><input type="text" data-lbs="satz" value="${esc(lb.data.satz || '')}" placeholder="z. B. Mehr Weichheit, weniger Müssen.">${micBtn}</div><p class="mute" style="font-size:14px">Tipp: Aus einer kleinen Veränderung kannst du unter <a href="#ziele">Ziele</a> ein Jahresziel oder einen Wenn-dann-Satz machen.</p></div>` : ''}
-  <small class="mute">Wird automatisch gespeichert.</small>`;
+  <small class="mute">Wird automatisch gespeichert.</small>
+  <button class="btn full" id="xFinGo" style="margin-top:12px">${tab === 'rueck' ? 'Weiter zum Ausblick' : 'Abschließen'}</button><div id="xFin"></div>`;
 };
+const LB_BSP = {gut: 'Gesundheit & Körper: die Spaziergänge am Sonntag.', klappte: 'Arbeit & Geld: Ich habe meinen Feierabend fester eingehalten.', anders: 'Freundschaften: Ich hatte wenig Zeit für Lisa.', mit: 'Ruhe & Erholung: mein freier Sonntagvormittag.', weiter: 'Ich & Selbstwert: öfter sagen, was ich brauche.', klein: 'Freundschaften: einmal im Monat mit Lisa frühstücken.'};
+function lbFinish() {
+  const d = lb.data, J = +d.jahr, set = AREAS.filter(a => d.rueck[a] && d.rueck[a].zufrieden != null), rules = [];
+  const z = a => d.rueck[a] && d.rueck[a].zufrieden != null ? d.rueck[a].zufrieden : null, w = a => d.aus[a] && d.aus[a].wichtig != null ? d.aus[a].wichtig : null;
+  const best = set.slice().sort((a, b) => z(b) - z(a))[0], most = AREAS.filter(a => w(a) != null).sort((a, b) => w(b) - w(a))[0];
+  const kleine = AREAS.filter(a => d.aus[a] && d.aus[a].klein).map(a => [a, d.aus[a].klein]);
+  const gaps = AREAS.filter(a => z(a) != null && w(a) != null && w(a) - z(a) >= 3).sort((a, b) => (w(b) - z(b)) - (w(a) - z(a)));
+  if (gaps.length) rules.push(`Bei <b>${gaps[0]}</b> ist die Lücke zwischen Zufriedenheit und Wunsch am größten. Hier liegt vermutlich deine stärkste Sehnsucht. Fang genau hier mit deiner kleinsten Veränderung an.`);
+  if (kleine.length > 3) rules.push(`Du hast ${kleine.length} Veränderungen notiert. Das ist schön, aber viel auf einmal. Wähle eine für die ersten Wochen. Die anderen laufen nicht weg.`);
+  if (z('Ich & Selbstwert') != null && z('Ich & Selbstwert') < 5) rules.push(`Dein Selbstwert hatte es ${J} nicht leicht. Das ist dein Hauptthema in Juji, und du bist schon dran. Vielleicht ist hier deine kleine Veränderung: eine Sache pro Tag im <a href="#ex-staerken">Selbstwert-Tagebuch</a>.`);
+  const good = set.filter(a => z(a) >= 7);
+  if (good.length >= 2) rules.push(`In ${good.join(', ')} warst du zufrieden. Das ist kein Zufall, sondern etwas, das du gestaltet hast. Das darf bleiben.`);
+  if (set.length >= 3 && set.every(a => z(a) <= 4)) rules.push(`${J} war anstrengend. Ein Jahr muss nicht in allem gelingen. Für ${J + 1} reicht ein Bereich, ein kleiner Schritt.`);
+  const first = kleine[0];
+  showFinish('lebensbereiche', {
+    summary: `<div style="text-align:center">${lbWheel()}</div>${best ? `<p>Am zufriedensten warst du ${J} mit <b>${best}</b>.</p>` : ''}${most ? `<p>Die meiste Aufmerksamkeit willst du ${J + 1} <b>${most}</b> schenken.</p>` : ''}${kleine.length ? `<p><b>Deine kleinen Veränderungen:</b></p><ul>${kleine.map(([a, k]) => `<li>${esc(k)} <small class="mute">(${a})</small></li>`).join('')}</ul>` : ''}${d.satz ? `<p>Dein Satz für ${J + 1}: <b>${esc(d.satz)}</b></p>` : ''}`,
+    rules, merk: d.satz || null,
+    schritt: first ? `Deine erste kleine Veränderung: <b>${esc(first[1])}</b>.` : `Such dir einen Bereich aus und überleg dir eine ganz kleine Veränderung für ${J + 1}.`,
+    extra: first ? `<button type="button" class="btn ghost" id="lbGoal" style="margin-left:6px">Als Jahresziel speichern</button>` : '',
+    bindExtra: box => { const b = box.querySelector('#lbGoal'); if (b) b.onclick = async () => { await saveEntry('ziel', {text: first[1], period: 'jahr', schritt: '', done: false}, {day: today()}); b.textContent = 'Als Ziel gespeichert ✓'; b.disabled = true; }; },
+    personal: d.satz ? `Dein Satz für ${J + 1}: ${d.satz}` : first ? `Eine kleine Veränderung reicht: ${first[1]}.` : 'Kleine Schritte reichen.',
+    onDone: (v, n) => persistLiving('schreiben', 'lebensbereiche', addSkala(JSON.parse(JSON.stringify(lb.data)), v, n), lb.data.jahr)
+  });
+}
 V.lebensbereiche.bind = root => {
-  bindMics(root);
+  bindMics(root); bindIntro(root, 'lebensbereiche');
+  const flush = async () => { clearTimeout(xTimer); await persistLiving('schreiben', 'lebensbereiche', JSON.parse(JSON.stringify(lb.data)), lb.data.jahr); };
+  $('#xFinGo').onclick = async () => { if ((S.lbTab || 'rueck') === 'rueck') { await flush(); S.lbTab = 'aus'; render(); } else { clearTimeout(xTimer); lbFinish(); } };
   const tab = S.lbTab || 'rueck';
-  root.querySelectorAll('[data-lbt]').forEach(a => a.onclick = ev => { ev.preventDefault(); S.lbTab = a.dataset.lbt; render(); });
+  root.querySelectorAll('[data-lbt]').forEach(a => a.onclick = async ev => { ev.preventDefault(); await flush(); S.lbTab = a.dataset.lbt; render(); });
   const save = () => autosave(() => persistLiving('schreiben', 'lebensbereiche', JSON.parse(JSON.stringify(lb.data)), lb.data.jahr));
   root.querySelectorAll('[data-lb]').forEach(i => i.oninput = () => {
     const [ix, k] = i.dataset.lb.split('|'), a = AREAS[+ix], sec = lb.data[tab], d = sec[a] = sec[a] || {};
@@ -1593,30 +1713,50 @@ V.kreise = () => {
   kr = {sel: kr ? kr.sel : 1, data: e ? JSON.parse(JSON.stringify(e.data)) : {ringe: {}, staerkste: '', unabhaengig: '', notiz: ''}};
   const total = Object.values(kr.data.ringe).flat().length;
   return `${back('uebungen', 'Übungen')}<h1>Kreise der Unterstützung</h1>
-  <p class="mute">Eine systemische Übung. Von innen nach außen sammelst du, was dich trägt. Viele dieser Ressourcen sind da, ganz egal, ob dich gerade jemand bestätigt. Das stärkt deine innere Sicherheit und einen Selbstwert, der nicht von anderen abhängt.</p>
+  ${introHTML('kreise')}
+  <p class="hint"><b>So geht's:</b> Geh von innen nach außen, Kreis für Kreis. Tippe an, was passt, oder ergänze mit „+ Eigenes“. Mit „außen ›“ kommst du zum nächsten Kreis.</p>
   <div class="card" style="text-align:center"><div id="krSvg">${krSvg()}</div><small>Tippe auf einen Kreis, um ihn zu füllen. ${total ? `${total} Ressourcen gesammelt.` : ''}</small></div>
   <div id="krEdit"></div>
   <div class="card list">${RINGS.slice(1).map(([n], k) => { const i = k + 1, it = kr.data.ringe[i] || []; return `<button class="it krrow" data-kr="${i}" style="text-align:left;width:100%"><div class="h"><span><span class="num" style="background:${RCOL[i]};color:${i < 4 ? '#fff' : '#2f5d5a'}">${i + 1}</span> ${n}</span><small>${it.length || ''}</small></div>${it.length ? `<span class="mute" style="font-size:14px">${it.map(esc).join(' · ')}</span>` : ''}</button>`; }).join('')}</div>
-  <div class="card tint"><h3>Nachspüren</h3>
+  <div class="card tint"><h3>Nachspüren</h3>${hint('Schau auf den ganzen Kreis. Lass ihn einen Moment wirken, bevor du schreibst.')}
   <label class="f">Welche Ressource stärkt dich gerade am meisten?</label><div class="tw"><input type="text" data-krf="staerkste" value="${esc(kr.data.staerkste)}">${micBtn}</div>
   <label class="f">Was davon ist da, ganz egal, was andere über dich denken?</label><div class="tw"><textarea data-krf="unabhaengig" placeholder="Schau besonders auf die Kreise 2, 3, 6 und 7.">${esc(kr.data.unabhaengig)}</textarea>${micBtn}</div>
   <label class="f">Welcher Kreis ist eher leer, und was wäre ein kleiner Schritt, ihn zu nähren?</label><div class="tw"><textarea data-krf="notiz">${esc(kr.data.notiz)}</textarea>${micBtn}</div></div>
-  <small class="mute">Wird automatisch gespeichert. Du kannst die Kreise jederzeit ergänzen.</small>`;
+  <small class="mute">Wird automatisch gespeichert. Du kannst die Kreise jederzeit ergänzen.</small>
+  <button class="btn full" id="xFinGo" style="margin-top:12px">Abschließen</button><div id="xFin"></div>`;
 };
 function krEditor() {
   const box = $('#krEdit'); if (!box) return;
   const i = kr.sel; if (!i) { box.innerHTML = `<div class="card" style="border-left:6px solid ${RCOL[0]}"><h2 style="margin:0">1 · Ich</h2><p>In der Mitte stehst du. Alles um dich herum sind Kreise, die dich halten können. Tippe auf einen äußeren Kreis.</p></div>`; return; }
   const [n, d, ex] = RINGS[i];
-  box.innerHTML = `<div class="card" style="border-left:6px solid ${RCOL[i]}"><h2 style="margin:0">${i + 1} · ${n}</h2><p class="mute" style="margin:.3em 0 10px">${d}</p>${chipHTML('kr' + i, ex, kr.data.ringe[i] || [])}
+  box.innerHTML = `<div class="card" style="border-left:6px solid ${RCOL[i]}"><h2 style="margin:0">${i + 1} · ${n}</h2><p class="mute" style="margin:.3em 0 6px">${d}</p>${hint(RING_HINT[i][0], RING_HINT[i][1])}${chipHTML('kr' + i, ex, kr.data.ringe[i] || [])}
   <div class="row" style="justify-content:space-between;margin-top:10px"><button class="x" data-krn="-1">‹ innen</button><button class="x" data-krn="1">außen ›</button></div></div>`;
   bindChips(box);
   const c = box.querySelector('.chips'); const upd = () => setTimeout(() => { kr.data.ringe[i] = chipsVal(box, 'kr' + i); krSave(); }, 0);
   c.addEventListener('click', upd); c.addEventListener('keyup', upd);
   box.querySelectorAll('[data-krn]').forEach(b => b.onclick = () => { kr.sel = Math.min(6, Math.max(0, kr.sel + +b.dataset.krn)); $('#krSvg').innerHTML = krSvg(); krEditor(); });
 }
+const RING_HINT = [null, ['Was kannst du, was tust du gern, was tut dir gut? Denk auch an Kleines.', 'Ich koche gern für andere. Ich gehe abends spazieren. Ich kann gut zuhören.'], ['Welche Eigenschaften haben dir schon durch schwere Zeiten geholfen? Frag dich: Was würde eine gute Freundin über mich sagen?', 'Ich gebe nicht auf. Ich habe Humor, auch wenn es schwer ist.'], ['Wen könntest du nachts um drei anrufen? Bei wem darfst du schwach sein?', 'meine Schwester, Lisa'], ['Wer gehört zu deinem Alltag, auch wenn ihr euch nicht so nah seid?', 'die Kollegin, mit der ich Mittag esse, mein Yogakurs'], ['Wo fühlst du dich sicher? Was gibt dir äußeren Halt?', 'mein Sofa mit der Decke, das Café an der Ecke, mein Erspartes'], ['Was ist einfach da und trägt dich, ohne dass du etwas leisten musst?', 'der Wald, das Meer, Sonne auf der Haut, gutes Essen']];
+function krFinish() {
+  const d = kr.data, c = i => (d.ringe[i] || []).length, total = [1, 2, 3, 4, 5, 6].reduce((s, i) => s + c(i), 0), rules = [];
+  const max = [1, 2, 3, 4, 5, 6].sort((a, b) => c(b) - c(a))[0];
+  if (c(1) + c(2) >= 5) rules.push('Deine inneren Kreise sind gut gefüllt. Das ist dein Fundament: Fähigkeiten und Stärken, die dir niemand nehmen kann. Wenn du an dir zweifelst, lies genau diese Kreise noch einmal.');
+  else if (c(3) + c(4) >= 4) rules.push('Du hast viele Menschen um dich. Das ist ein großer Schatz. Gleichzeitig zeigt der Kreis, dass du deinen eigenen Wert leicht über andere bestimmst. Viele Menschen mit Selbstzweifeln kennen das. Gute Nachricht: Innere Stärken kann man entdecken und üben. Starte mit einer Sache pro Tag im <a href="#ex-staerken">Selbstwert-Tagebuch</a>.');
+  if (c(3) <= 1) rules.push('Vielleicht fühlst du dich gerade allein. Das ist schmerzhaft und kein Zeichen, dass mit dir etwas falsch ist. Schau, welche Kreise dich trotzdem tragen. Und wenn du magst: Wer aus Kreis 5 könnte ein Stück näher rücken?');
+  if (!c(5) || !c(6)) rules.push('Äußere Halte vergessen wir oft, weil sie selbstverständlich wirken. Gerade in schweren Momenten helfen sie schnell: ein Ort, ein Geruch, ein Spaziergang.');
+  if (total < 6) rules.push('Das ist ein Anfang, und er zählt. Ressourcen fallen uns oft erst nach und nach ein. Komm in ein paar Tagen zurück und ergänze.');
+  const top = d.staerkste || (d.ringe[2] || d.ringe[1] || [])[0] || '';
+  showFinish('kreise', {
+    summary: `<div style="max-width:220px;margin:0 auto">${krSvg()}</div><p>Du hast <b>${total} Ressourcen</b> gefunden.${total ? ` Die meisten liegen in Kreis ${max + 1}, ${RINGS[max][0]}.` : ''}</p><div class="list">${[1, 2, 3, 4, 5, 6].map(i => `<div class="it" style="padding:6px 0"><span><span class="num" style="background:${RCOL[i]};color:${i < 4 ? '#fff' : '#2f5d5a'}">${i + 1}</span>${c(i) ? (d.ringe[i]).map(esc).join(' · ') : '<span class="mute">noch leer</span>'}</span></div>`).join('')}</div>`,
+    rules, skUp: (v, n) => `Von ${v} auf ${n}. Du fühlst dich jetzt getragener. Der Halt war vorher schon da, du hast ihn nur sichtbar gemacht.`,
+    schritt: top ? `Nutze heute bewusst eine Ressource aus deinem Kreis: <b>${esc(top)}</b>.` : 'Nutze heute bewusst eine Ressource aus deinem Kreis.',
+    personal: top ? `Du bist getragen, zum Beispiel von: ${top}.` : 'Ich bin getragen, auch wenn ich es gerade nicht spüre.',
+    onDone: (v, n) => persistLiving('selbst', 'kreise', addSkala(JSON.parse(JSON.stringify(kr.data)), v, n))
+  });
+}
 const krSave = () => { $('#krSvg').innerHTML = krSvg(); autosave(() => persistLiving('selbst', 'kreise', JSON.parse(JSON.stringify(kr.data))), 600); };
 V.kreise.bind = root => {
-  bindMics(root); krEditor();
+  bindMics(root); krEditor(); bindIntro(root, 'kreise'); $('#xFinGo').onclick = () => { clearTimeout(xTimer); krFinish(); };
   const pickRing = ev => { const svg = $('#krSvg svg'), r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340 - 170, y = (ev.clientY - r.top) / r.height * 340 - 170, d = Math.hypot(x, y); for (let i = 0; i < 7; i++) if (d <= 22 + i * 21) return i; return null; };
   $('#krSvg').addEventListener('click', ev => { const i = pickRing(ev); if (i == null) return; kr.sel = i; $('#krSvg').innerHTML = krSvg(); krEditor(); });
   root.querySelectorAll('[data-kr]').forEach(b => b.onclick = () => { kr.sel = +b.dataset.kr; $('#krSvg').innerHTML = krSvg(); krEditor(); $('#krEdit').scrollIntoView({behavior: 'smooth', block: 'center'}); });

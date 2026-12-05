@@ -151,7 +151,7 @@ small.up{color:var(--sage-d)}small.down{color:var(--rose)}
 .jkreis g path{transition:opacity .2s}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .split .half{margin:0 0 12px;padding:12px}
-@media (max-width:380px){.split{grid-template-columns:1fr}}
+@media (max-width:440px){.split{grid-template-columns:1fr}}
 .halfhead{font-weight:800;font-size:17px;margin-bottom:4px;color:var(--sage-d)}
 .half.warm{background:color-mix(in srgb,var(--rose) 14%,var(--card))}
 .half.warm .halfhead{color:var(--rose)}
@@ -181,3 +181,14 @@ small.up{color:var(--sage-d)}small.down{color:var(--rose)}
 .tc{background:none;border:0;padding:0;cursor:pointer;animation:flip .6s both}
 .tc .tcard{filter:none;transition:transform .2s}
 .tc.me .tcard{outline:2.5px solid var(--apri);outline-offset:1px;border-radius:6px}
+.intro .introgrid{display:grid;gap:4px 14px}
+.intro .introgrid p{margin:.15em 0 .6em;font-size:14.5px;line-height:1.5}
+@media (min-width:600px){.intro .introgrid{grid-template-columns:1fr 1fr}}
+.hint{font-size:14px;color:var(--mute);margin:.2em 0 6px;line-height:1.45}
+.bsp{margin:0 0 8px}.bsp summary{font-size:13px;color:var(--sage-d);cursor:pointer;font-weight:700}
+.bsp p{font-size:14px;font-style:italic;background:var(--soft);border-radius:10px;padding:8px 10px;margin:4px 0 0}
+.fin{border:2px solid var(--sage-l);animation:flip .5s both}
+.finhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}.finhead svg{width:40px;height:40px;flex:none;color:var(--apri)}
+.einord{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14.5px;line-height:1.5}
+.merk{background:var(--sage-l);border-radius:16px;padding:12px 14px;margin-top:14px}
+.merk .ms{font-size:18px;font-weight:800;margin:.2em 0 .6em;color:var(--sage-d)}
