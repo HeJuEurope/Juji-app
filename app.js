@@ -45,7 +45,7 @@ async function updateEntry(e) { await tx('entries', 'readwrite', s => s.put(e));
 async function delEntry(id) { S.entries = S.entries.filter(e => e.id !== id); await tx('entries', 'readwrite', s => s.delete(id)); }
 async function saveSet() { await tx('kv', 'readwrite', s => s.put(S.set, 'settings')); }
 const ofType = (t, day) => S.entries.filter(e => e.type === t && (!day || e.day === day));
-const LOG_TYPES = ['checkin', 'gedanke', 'selbst', 'beziehung', 'achtsam', 'journal', 'essen', 'zyklus', 'angst', 'ankommen'];
+const LOG_TYPES = ['checkin', 'gedanke', 'selbst', 'beziehung', 'achtsam', 'journal', 'essen', 'zyklus', 'angst', 'ankommen', 'schreiben'];
 
 /* ---------- Bilder ---------- */
 const sali = (mood = 4) => `<svg class="sali" viewBox="0 0 100 100" aria-hidden="true">
@@ -133,11 +133,6 @@ const EX = {
     {t: 'Prüfen', p: 'Was spricht dafür, was dagegen? Und was würdest du einer guten Freundin sagen?', f: [{k: 'dafuer', kind: 'text', label: 'Was spricht dafür?'}, {k: 'dagegen', kind: 'text', label: 'Was spricht dagegen?'}, {k: 'freundin', kind: 'text', label: 'Was würde ich einer Freundin sagen?'}]},
     {t: 'Ein ausgewogener Blick', p: 'Formuliere einen Gedanken, der wahr und freundlich ist.', f: [{k: 'neu', kind: 'text', ph: 'z. B. Er ist vielleicht beschäftigt. Mein Wert hängt nicht an einer Nachricht.'}, {k: 'danach', kind: 'range', label: 'Wie stark ist das Gefühl jetzt?', min: 0, max: 100, def: 40, unit: '%'}, {k: 'themen', kind: 'chips', label: 'Lebensbereich', opts: THEMES}]}
   ], done: 'Gut gemacht. Du hast einem Gedanken zugehört, statt ihm einfach zu folgen.'},
-  pause: {type: 'selbst', group: 'Selbstmitgefühl', title: 'Selbstmitgefühls-Pause', ico: 'heart', sub: '3 Minuten für dich (nach Kristin Neff)', steps: [
-    {t: 'Achtsamkeit', p: 'Leg, wenn du magst, eine Hand aufs Herz. Sag innerlich: „Das ist gerade ein schwerer Moment.“ Was tut gerade weh?', f: [{k: 'schmerz', kind: 'text'}]},
-    {t: 'Gemeinsames Menschsein', p: 'Sag dir: „Leid gehört zum Leben. Viele Menschen fühlen genau so.“ Wer könnte das auch kennen?', f: [{k: 'menschsein', kind: 'text', ph: 'z. B. Viele Menschen haben Angst, nicht genug zu sein.'}]},
-    {t: 'Freundlichkeit', p: 'Was brauchst du jetzt? Wähle Sätze, die dir guttun, oder schreib deinen eigenen.', f: [{k: 'satz', kind: 'chips', opts: ['Möge ich freundlich zu mir sein.', 'Möge ich mir geben, was ich brauche.', 'Ich darf mich so fühlen.', 'Ich bin für mich da.', 'Möge ich mir vergeben.']}]}
-  ], done: 'Danke, dass du dir diesen Moment geschenkt hast.'},
   staerken: {type: 'selbst', group: 'Selbstwert', title: 'Selbstwert-Tagebuch', ico: 'star2', sub: 'Was heute gut war, auch das Kleine', steps: [
     {t: 'Drei Dinge', p: 'Was hast du heute gut gemacht? Auch Kleinigkeiten zählen: aufgestanden, Grenze gesetzt, durchgeatmet.', f: [{k: 'gut1', kind: 'line', label: '1.'}, {k: 'gut2', kind: 'line', label: '2.'}, {k: 'gut3', kind: 'line', label: '3.'}]},
     {t: 'Deine Stärken', p: 'Welche Eigenschaften von dir zeigen sich darin?', f: [{k: 'staerke', kind: 'chips', opts: ['mutig', 'fürsorglich', 'ehrlich', 'geduldig', 'kreativ', 'ausdauernd', 'humorvoll', 'klug', 'loyal', 'achtsam', 'stark', 'warmherzig']}, {k: 'warum', kind: 'line', label: 'Woran sieht man das?'}]},
@@ -272,12 +267,12 @@ const EX = {
 
 /* ---------- Themen ---------- */
 const TOPICS = [['selbstwert', 'Selbstwert & Selbstzweifel'], ['mitgefuehl', 'Selbstmitgefühl'], ['beziehung', 'Beziehung & Bindung'], ['verlust', 'Verlustangst'], ['allein', 'Angst vor dem Alleinsein'], ['angst', 'Ängste & Phobien'], ['panik', 'Panik & innere Unruhe'], ['sorgen', 'Sorgen & Grübeln'], ['trauer', 'Trauer'], ['tod', 'Angst vor dem Sterben'], ['familie', 'Familie'], ['stress', 'Stress & Arbeit'], ['schlaf', 'Schlaf'], ['essen', 'Essen'], ['koerper', 'Körper & Zyklus']];
-const TOPIC_EX = {selbstwert: ['staerken', 'kritiker'], mitgefuehl: ['pause', 'brief'], beziehung: ['bindung', 'team'], verlust: ['verlust', 'bindung'], allein: ['allein', 'pause'], angst: ['angsttagebuch', 'mutleiter', 'phobie'], panik: ['panik', 'erden'], sorgen: ['sorgenzeit', 'gruebeln', 'annehmen'], trauer: ['trauer', 'pause'], tod: ['tod', 'annehmen'], familie: ['familie', 'team'], stress: ['erden', 'gedanke', 'koerper'], schlaf: ['koerper', 'sorgenzeit'], essen: ['essdruck'], koerper: ['koerper']};
+const TOPIC_EX = {selbstwert: ['staerken', 'kritiker'], mitgefuehl: ['brief', 'annehmen'], beziehung: ['bindung', 'team'], verlust: ['verlust', 'bindung'], allein: ['allein', 'brief'], angst: ['angsttagebuch', 'mutleiter', 'phobie'], panik: ['panik', 'erden'], sorgen: ['sorgenzeit', 'gruebeln', 'annehmen'], trauer: ['trauer', 'brief'], tod: ['tod', 'annehmen'], familie: ['familie', 'team'], stress: ['erden', 'gedanke', 'koerper'], schlaf: ['koerper', 'sorgenzeit'], essen: ['essdruck'], koerper: ['koerper']};
 function myTopics() { const d = S.set.dayTopics; return d && d.day === today() && d.topics.length ? d.topics : (S.set.topics || []); }
 function recommended(n = 4) {
   const t = myTopics(), out = [];
   t.forEach(k => (TOPIC_EX[k] || []).forEach(x => !out.includes(x) && out.push(x)));
-  ['staerken', 'pause'].forEach(x => !out.includes(x) && out.push(x));
+  ['staerken', 'brief'].forEach(x => !out.includes(x) && out.push(x));
   return out.slice(0, n);
 }
 const topicName = k => (TOPICS.find(t => t[0] === k) || [k, k])[1];
@@ -346,6 +341,15 @@ function bindSound(root) {
   root.querySelectorAll('[data-snd]').forEach(c => c.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; b.dataset.s ? Sound.play(b.dataset.s) : Sound.stop(); c.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); }));
   root.querySelectorAll('[data-vol]').forEach(r => r.oninput = () => Sound.setVol(r.value / 100));
 }
+const sndHome = () => `<div class="row" style="justify-content:space-between;align-items:center"><div><small>Klänge</small><div style="font-weight:700">${Sound.current ? '♪ ' + Sound.KINDS[Sound.current] : 'Gerade still'}</div></div><button type="button" class="btn ${Sound.current ? 'ghost' : ''}" id="sndToggle">${Sound.current ? 'Ausschalten' : 'Einschalten'}</button></div>
+  ${Sound.current ? `<div class="chips" style="margin-top:10px" data-snd>${Object.entries(Sound.KINDS).map(([k, n]) => `<button type="button" class="chip ${Sound.current === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div><p class="mute" style="font-size:13px;margin:8px 0 0">Läuft weiter, während du in der App unterwegs bist.</p>` : ''}`;
+function bindSndHome() {
+  const box = $('#sndHome'); if (!box) return;
+  box.innerHTML = sndHome();
+  $('#sndToggle').onclick = () => { if (Sound.current) Sound.stop(); else Sound.play(S.set.lastSound || 'klang'); };
+  bindSound(box);
+}
+document.addEventListener('soundchange', () => { if (Sound.current && S.set.lastSound !== Sound.current) { S.set.lastSound = Sound.current; saveSet(); } bindSndHome(); });
 function renderPlayer() {
   const p = $('#player'); if (!p) return;
   if (!Sound.current) { p.hidden = true; return; }
@@ -401,27 +405,28 @@ V.heute = () => {
   const name = S.set.name ? ', ' + esc(S.set.name) : '';
   const te = S.entries.filter(e => e.day === t);
   const has = (type, cond = () => true) => te.some(e => e.type === type && cond(e));
-  const ci = te.find(e => e.type === 'checkin');
+  const ci = te.find(e => e.type === 'checkin'); const ciM = te.some(e => e.type === 'checkin' && e.data.phase !== 'abend'), ciA = te.some(e => e.type === 'checkin' && e.data.phase === 'abend');
   const cyc = S.set.cycleOff ? null : cycleInfo();
   const m = moon();
   const part = h < 12 ? 'morgen' : h < 17 ? 'tag' : 'abend';
   const steps = {
-    morgen: [['Check-in', 'checkin', !!ci], ['Morgenseiten, 5 Minuten', 'journal-morgen', has('journal', e => e.data.modus === 'morgen')], ['Tagesfokus setzen', 'ziele', has('ziel', e => e.data.period === 'tag')]],
-    tag: [['Kurzer Check-in', 'checkin', !!ci], ['Essen eintragen', 'essen', has('essen')], ['Eine Atempause', 'atmen', has('achtsam')]],
-    abend: [['Abendritual', 'ritual-abend', has('achtsam', e => e.ex === 'ritual')], ['Abend-Journal', 'journal-abend', has('journal', e => e.data.modus === 'abend')], ['Selbstwert-Tagebuch', 'ex-staerken', has('selbst', e => e.ex === 'staerken')], ['Essen & Zyklus', 'essen', has('essen')]]
+    morgen: [['Morgen-Check-in', 'ci-morgen', ciM], ['Morgenseiten, 5 Minuten', 'journal-morgen', has('journal', e => e.data.modus === 'morgen')], ['Tagesfokus setzen', 'ziele', has('ziel', e => e.data.period === 'tag')]],
+    tag: [['Check-in', ciM ? 'ci-abend' : 'ci-morgen', !!ci], ['Essen eintragen', 'essen', has('essen')], ['Eine Atempause', 'atmen', has('achtsam')]],
+    abend: [['Abend-Check-in', 'ci-abend', ciA], ['Abendritual', 'ritual-abend', has('achtsam', e => e.ex === 'ritual')], ['Abend-Journal', 'journal-abend', has('journal', e => e.data.modus === 'abend')], ['Selbstwert-Tagebuch', 'ex-staerken', has('selbst', e => e.ex === 'staerken')], ['Essen & Zyklus', 'essen', has('essen')]]
   }[part];
   const dayGoals = S.entries.filter(e => e.type === 'ziel' && e.data.period === 'tag' && e.day === t);
   const bigGoals = S.entries.filter(e => e.type === 'ziel' && ['woche', 'monat', 'jahr'].includes(e.data.period) && !e.data.done);
   const focus = bigGoals.length ? seedPick(bigGoals, 3) : null;
-  const wd = ofType('wenndann'); const wdPick = wd.length ? seedPick(wd, 5) : null;
+  const wdPick = ofType('wenndann')[0] || null;
   const plans = ofType('plan', t);
   const idea = seedPick(IDEAS, 11);
   const kiToday = S.entries.find(e => e.type === 'ki' && e.data.art === 'tag' && e.day === t);
   return `<div class="hello">${sali(ci ? ci.data.mood : 4)}<div><h1>${gruss}${name}</h1><p class="mute" style="margin:0">${fmtLong(t)}</p>
     <div class="row" style="gap:6px;margin-top:6px">${cyc ? `<span class="tag rose">Zyklustag ${cyc.day} · ${cyc.phase}</span>` : ''}<span class="tag">${m.name}${window.Astro ? ' · Mond in ' + Astro.moonToday() : ''}</span></div></div></div>
+  <div class="card sndcard" id="sndHome">${sndHome()}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${part === 'morgen' ? 'Dein Morgen' : part === 'tag' ? 'Dein Tag' : 'Dein Abend'}</h2><small>${steps.filter(s => s[2]).length} von ${steps.length}</small></div>
     <div class="path">${steps.map(([l, go, done]) => `<button class="pstep ${done ? 'done' : ''}" data-go="${go}"><i></i><span>${l}</span></button>`).join('')}</div>
-    ${ci && ci.data.mood <= 2 ? '<p class="note">Heute ist es schwer. Magst du dir die <a href="#ex-pause">Selbstmitgefühls-Pause</a> schenken? Alles andere darf warten.</p>' : ''}</div>
+    ${ci && ci.data.mood <= 2 ? '<p class="note">Heute ist es schwer. Magst du dir einen <a href="#atmen">ruhigen Atemkreis</a> schenken? Alles andere darf warten.</p>' : ''}</div>
   ${backupDue() ? `<div class="card" style="border-color:var(--apri)"><small>Kleine Erinnerung</small><p style="margin:.3em 0">Deine letzte Sicherung ist ${S.set.lastBackup ? 'über einen Monat her' : 'noch nie gemacht worden'}. Sichere deine Einträge, damit nichts verloren geht.</p><div class="row"><button class="btn" id="bkNow">Jetzt sichern</button><button class="btn ghost" id="bkLater">Später</button></div></div>` : ''}
   ${+t.slice(8) <= 5 && ofType('checkin').some(e => e.day.slice(0, 7) === prevMonth()) && S.set.seenReview !== prevMonth() ? `<button class="card tcardrow" data-go="rueckblick" id="rvHint" style="background:var(--sage-l)">${I.star2}<div><small>Neu</small><h3 style="margin:.1em 0">Dein Rückblick auf den ${monthName(prevMonth())} ist da</h3></div></button>` : ''}
   <div class="card"><div class="row" style="justify-content:space-between"><small>Für dich heute</small><button class="x" data-go="ankommen">Themen ändern</button></div>${myTopics().length ? `<p class="mute" style="margin:.2em 0 8px;font-size:14px">${myTopics().map(topicName).join(' · ')}</p>` : ''}
@@ -433,17 +438,19 @@ V.heute = () => {
   ${plans.length ? `<div class="card"><small>Heute geplant</small>${plans.map(p => `<label class="check"><input type="checkbox" data-plan="${p.id}" ${p.data.done ? 'checked' : ''}> ${p.data.time ? esc(p.data.time) + ' · ' : ''}${esc(p.data.title)}</label>`).join('')}</div>` : ''}
   <div class="card"><small>Gönn dir</small><h3 style="margin:.2em 0">${esc(idea[1])}</h3><div class="row"><button class="btn ghost" data-plan-idea="${esc(idea[1])}">In den Kalender</button><a class="btn ghost" href="#rituale">Mehr Ideen</a></div></div>
   <div class="card tint"><small>Satz für heute</small><h2 style="margin:.2em 0 0">${esc(seedPick(AFFIRM))}</h2></div>
-  ${window.Cards ? (() => { const ci2 = Cards.draw(1, 'tag' + t + (S.set.birth || ''))[0], c = Cards.C[ci2]; return `<button class="card tcardrow" data-go="astro-legung"><div style="width:64px;flex:none">${Cards.svg(ci2)}</div><div><small>Deine Karte für heute</small><h3 style="margin:.15em 0">${c[1]}</h3><span class="mute" style="font-size:14px">${c[3]}</span></div></button>`; })() : ''}
+  ${window.Cards && window.Lenormand ? (() => { const dk = S.set.deck || 'lenormand', c = cInfo(dk, legIdx(dk, 'tag', 1)[0]); return `<button class="card tcardrow" data-go="astro-legung" id="dayCard"><div style="width:64px;flex:none">${c.svg}</div><div><small>Deine Karte für heute · ${dk === 'lenormand' ? 'Lenormand' : 'Arkana'}</small><h3 style="margin:.15em 0">${c.name}</h3><span class="mute" style="font-size:14px">${c.msg}</span></div></button>`; })() : ''}
   ${cyc ? `<div class="card"><small>Dein Zyklus</small><p style="margin:.2em 0"><b>${cyc.phase}</b>: ${cyc.tip}</p></div>` : ''}
   ${S.set.apiKey ? `<div class="card"><small>Persönlicher Impuls von der KI</small><div id="kiDay" class="ai">${kiToday ? md(kiToday.data.text) : ''}</div>${kiToday ? '' : '<button class="btn full" id="kiDayGo">Impuls für heute holen</button>'}</div>` : ''}
   <div class="grid">
-    <button class="tile" data-go="ex-pause">${I.heart}<b>Selbstmitgefühl</b><span>3-Minuten-Pause</span></button>
+    <button class="tile" data-go="ex-brief">${I.heart}<b>Selbstmitgefühl</b><span>Ein liebevoller Brief</span></button>
     <button class="tile" data-go="ex-bindung">${I.link}<b>Beziehung</b><span>Muster verstehen</span></button>
     <button class="tile" data-go="ex-gedanke">${I.cloud}<b>Gedanken</b><span>Ein Gedanke ist kein Fakt</span></button>
     <button class="tile" data-go="astro">${I.star}<b>Sterne & Zahlen</b><span>Dein Tagesimpuls</span></button>
   </div>`;
 };
 V.heute.bind = root => {
+  bindSndHome();
+  const dc = $('#dayCard'); if (dc) dc.addEventListener('click', () => { LEG.anlass = 'tag'; LEG.lay = 1; LEG.deck = null; }, true);
   root.querySelectorAll('[data-goal],[data-plan]').forEach(c => c.onchange = async () => { const e = S.entries.find(x => x.id === (c.dataset.goal || c.dataset.plan)); if (!e) return; e.data.done = c.checked; await updateEntry(e); if (c.checked) celebrate('Wunderbar, abgehakt!'); });
   root.querySelectorAll('[data-plan-idea]').forEach(b => b.onclick = () => { S.planDraft = {title: b.dataset.planIdea}; go('kalender'); });
   const k = $('#kiDayGo'); if (k) k.onclick = () => runAI('tag', $('#kiDay'), k);
@@ -451,36 +458,60 @@ V.heute.bind = root => {
   const bl = $('#bkLater'); if (bl) bl.onclick = async () => { S.set.backupSnooze = Date.now(); await saveSet(); render(); };
 };
 
-/* Check-in */
+/* Check-in: Morgen und Abend unterschiedlich */
+const INTENT = ['Ruhe', 'Klarheit', 'Mut', 'Geduld mit mir', 'Leichtigkeit', 'Grenzen setzen', 'Freude', 'Verbindung', 'Fokus', 'Pausen'];
+const ciMode = () => S.ciMode || (new Date().getHours() < 14 ? 'morgen' : 'abend');
+const facesHTML = (k, arr) => `<div class="faces" data-k="${k}">${arr.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div>`;
 V.checkin = () => {
-  const c = S.set.cycleOff ? null : cycleInfo(S.forDay || today());
-  return `${back('heute', 'Heute')}<h1>Check-in</h1><p class="mute">Ohne richtig oder falsch. Nur ein ehrlicher Blick.</p>
-<div class="card"><h3>Stimmung</h3><div class="faces" data-k="mood">${MOODS.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div></div>
-<div class="card"><h3>Energie</h3><div class="faces" data-k="energy">${ENERGY.map((m, i) => `<button type="button" class="face" data-v="${i + 1}">${face(i + 1)}${m}</button>`).join('')}</div>
-<label class="f">Anspannung / Stress: <span id="stressV">3</span> von 10</label><input type="range" id="stress" min="0" max="10" value="3">
-<label class="f">Angst / Sorgen: <span id="angstV">2</span> von 10</label><input type="range" id="angst" min="0" max="10" value="2"></div>
-<div class="card tint"><h3>Selbstwert</h3><label class="f" style="margin-top:0">Wie wertvoll fühlst du dich heute? <span id="swV">5</span> von 10</label><input type="range" id="sw" min="0" max="10" value="5">
-<label class="f">Was spricht heute für dich? (optional)</label><div class="tw"><input type="text" id="swWhy" placeholder="z. B. Ich habe ehrlich gesagt, was ich brauche.">${micBtn}</div></div>
-<div class="card"><h3>Gefühle</h3>${chipHTML('feel', FEELINGS)}</div>
-<div class="card"><h3>Schlaf</h3><label class="f">Dauer: <span id="sleepV">7</span> Stunden</label><input type="range" id="sleep" min="0" max="12" step="0.5" value="7">
-<label class="f">Wie war der Schlaf?</label>${chipHTML('sleepq', SLEEPQ)}</div>
-<div class="card"><h3>Körper & Gesundheit</h3><label class="f">Körpergefühl</label>${chipHTML('body', BODY)}
+  const mode = ciMode(), c = S.set.cycleOff ? null : cycleInfo(S.forDay || today());
+  const seg = `<div class="seg"><a href="#" data-cim="morgen" class="${mode === 'morgen' ? 'on' : ''}">☀︎ Morgen</a><a href="#" data-cim="abend" class="${mode === 'abend' ? 'on' : ''}">☾ Abend</a></div>`;
+  const sw = (q, ph) => `<div class="card tint"><h3>Selbstwert</h3><label class="f" style="margin-top:0">${q} <span id="swV">5</span> von 10</label><input type="range" id="sw" min="0" max="10" value="5">
+<label class="f">${mode === 'morgen' ? 'Was möchtest du heute für dich tun?' : 'Was spricht heute für dich?'} (optional)</label><div class="tw"><input type="text" id="swWhy" placeholder="${ph}">${micBtn}</div></div>`;
+  if (mode === 'morgen') return `${back('heute', 'Heute')}<h1>Morgen-Check-in</h1>${seg}<p class="mute">Wie kommst du in den Tag? Kurz hinspüren, dann eine Absicht setzen.</p>
+<div class="card"><h3>Wie hast du geschlafen?</h3><label class="f" style="margin-top:0">Dauer: <span id="sleepV">7</span> Stunden</label><input type="range" id="sleep" min="0" max="12" step="0.5" value="7">
+${chipHTML('sleepq', SLEEPQ)}<label class="f">Ein Traum oder ein erster Gedanke (optional)</label><div class="tw"><input type="text" id="dream" placeholder="Womit bist du aufgewacht?">${micBtn}</div></div>
+<div class="card"><h3>Stimmung beim Aufwachen</h3>${facesHTML('mood', MOODS)}<h3 style="margin-top:14px">Energie</h3>${facesHTML('energy', ENERGY)}</div>
+<div class="card"><h3>Dein Körper heute früh</h3>${chipHTML('body', BODY)}
+<label class="f">Sorgen mit Blick auf heute: <span id="angstV">2</span> von 10</label><input type="range" id="angst" min="0" max="10" value="2">
+${c ? `<p class="note" style="margin-top:12px">Zyklustag ${c.day}, ${c.phase}. ${esc(c.tip)}</p>` : ''}</div>
+${sw('Wie freundlich schaust du heute auf dich?', 'z. B. Ich nehme mir mittags 10 Minuten nur für mich.')}
+<div class="card"><h3>Deine Absicht für heute</h3><label class="f" style="margin-top:0">Was brauchst du heute am meisten?</label>${chipHTML('intent', INTENT)}
+<label class="f">Worauf freust du dich heute?</label><div class="tw"><input type="text" id="joy" placeholder="Auch Kleines zählt: der erste Kaffee …">${micBtn}</div>
+<label class="f">Was steht an, das dich fordert?</label><div class="tw"><input type="text" id="note" placeholder="Und wie willst du dabei mit dir umgehen?">${micBtn}</div></div>
+<button class="btn full" id="saveCI">Gut in den Tag</button>`;
+  return `${back('heute', 'Heute')}<h1>Abend-Check-in</h1>${seg}<p class="mute">Lass den Tag noch einmal vorbeiziehen. Ohne richtig oder falsch.</p>
+<div class="card"><h3>Wie geht es dir jetzt?</h3>${facesHTML('mood', MOODS)}<h3 style="margin-top:14px">Energie</h3>${facesHTML('energy', ENERGY)}
+<label class="f">Anspannung / Stress heute: <span id="stressV">3</span> von 10</label><input type="range" id="stress" min="0" max="10" value="3">
+<label class="f">Angst / Sorgen heute: <span id="angstV">2</span> von 10</label><input type="range" id="angst" min="0" max="10" value="2"></div>
+<div class="card"><h3>Was lief heute gut?</h3><div class="tw"><textarea id="good" placeholder="Drei kleine Dinge reichen.">${''}</textarea>${micBtn}</div>
+<label class="f">Was war schwer?</label><div class="tw"><textarea id="note" placeholder="Darf alles hier liegen bleiben."></textarea>${micBtn}</div>
+<label class="f">Wofür bist du dankbar?</label><div class="tw"><input type="text" id="thanks" placeholder="Ein Mensch, ein Moment, ein Geschmack …">${micBtn}</div></div>
+${sw('Wie wertvoll hast du dich heute gefühlt?', 'z. B. Ich habe ehrlich gesagt, was ich brauche.')}
+<div class="card"><h3>Gefühle des Tages</h3>${chipHTML('feel', FEELINGS)}</div>
+<div class="card"><h3>Körper & Fürsorge</h3><label class="f" style="margin-top:0">Körpergefühl</label>${chipHTML('body', BODY)}
 <label class="f">Bewegung</label>${chipHTML('move', MOVE)}<label class="f">Selbstfürsorge</label>${chipHTML('care', CARE)}
 ${c ? `<p class="note" style="margin-top:12px">Zyklustag ${c.day}, ${c.phase}. Blutung oder Beschwerden trägst du unter <a href="#zyklus">Zyklus</a> ein.</p>` : ''}</div>
-<div class="card"><h3>Was beschäftigt dich?</h3>${chipHTML('themes', THEMES)}<label class="f" for="note">Ein Satz zu heute</label><div class="tw"><textarea id="note" placeholder="Was war schön, was war schwer?"></textarea>${micBtn}</div></div>
-<button class="btn full" id="saveCI">Speichern</button>`;
+<div class="card"><h3>Was hat dich beschäftigt?</h3>${chipHTML('themes', THEMES)}</div>
+<button class="btn full" id="saveCI">Tag ablegen</button>`;
 };
 V.checkin.bind = root => {
   bindChips(root); bindMics(root);
+  const mode = ciMode();
+  root.querySelectorAll('[data-cim]').forEach(a => a.onclick = ev => { ev.preventDefault(); S.ciMode = a.dataset.cim; render(); });
   root.querySelectorAll('.faces').forEach(f => f.addEventListener('click', e => { const b = e.target.closest('.face'); if (!b) return; f.querySelectorAll('.face').forEach(x => x.classList.toggle('on', x === b)); }));
-  ['stress', 'sleep', 'angst', 'sw'].forEach(id => { const i = $('#' + id); i.oninput = () => $('#' + id + 'V').textContent = i.value; });
+  ['stress', 'sleep', 'angst', 'sw'].forEach(id => { const i = $('#' + id); if (i) i.oninput = () => $('#' + id + 'V').textContent = i.value; });
+  const val = id => { const i = $('#' + id); return i ? i.value.trim() : ''; };
   $('#saveCI').onclick = async () => {
     const pick = k => { const b = root.querySelector(`.faces[data-k="${k}"] .face.on`); return b ? +b.dataset.v : null; };
     const mood = pick('mood'), energy = pick('energy');
     if (!mood || !energy) return toast('Wähle noch Stimmung und Energie.');
-    await saveEntry('checkin', {mood, energy, stress: +$('#stress').value, angst: +$('#angst').value, selbstwert: +$('#sw').value, selbstwertWarum: $('#swWhy').value.trim(), sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), feel: chipsVal(root, 'feel'), body: chipsVal(root, 'body'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes'), note: $('#note').value.trim()});
-    const wasBack = S.forDay; S.forDay = null;
-    celebrate(mood <= 2 ? 'Danke für deine Ehrlichkeit. Magst du dir eine kleine Übung gönnen?' : 'Gespeichert. Schön, dass du hingeschaut hast.');
+    const base = {phase: mode, mood, energy, angst: +$('#angst').value, selbstwert: +$('#sw').value, selbstwertWarum: val('swWhy'), body: chipsVal(root, 'body'), note: val('note')};
+    const data = mode === 'morgen'
+      ? {...base, sleep: +$('#sleep').value, sleepq: chipsVal(root, 'sleepq'), traum: val('dream'), absicht: chipsVal(root, 'intent'), freude: val('joy')}
+      : {...base, stress: +$('#stress').value, gut: val('good'), dank: val('thanks'), feel: chipsVal(root, 'feel'), move: chipsVal(root, 'move'), care: chipsVal(root, 'care'), themes: chipsVal(root, 'themes')};
+    await saveEntry('checkin', data);
+    const wasBack = S.forDay; S.forDay = null; S.ciMode = null;
+    celebrate(mood <= 2 ? 'Danke für deine Ehrlichkeit. Magst du dir eine kleine Übung gönnen?' : mode === 'morgen' ? 'Schön. Hab einen guten Tag mit dir.' : 'Gespeichert. Lass den Tag jetzt los.');
     go(wasBack ? 'kalender' : mood <= 2 ? 'uebungen' : 'heute');
   };
 };
@@ -523,11 +554,12 @@ function bindJournal(root, modus) {
 V.uebungen = () => {
   const groups = {};
   Object.entries(EX).forEach(([k, x]) => (groups[x.group] = groups[x.group] || []).push([k, x]));
-  const order = ['Selbstmitgefühl', 'Selbstwert', 'Innere Anteile', 'Ängste & Sorgen', 'Verlust & Trauer', 'Gedanken', 'Beziehung', 'Systemisch', 'Essen & Körper', 'Achtsamkeit'];
+  groups['Schreiben & Rückblick'] = groups['Schreiben & Rückblick'] || [];
+  const order = ['Selbstmitgefühl', 'Selbstwert', 'Schreiben & Rückblick', 'Innere Anteile', 'Ängste & Sorgen', 'Verlust & Trauer', 'Gedanken', 'Beziehung', 'Systemisch', 'Essen & Körper', 'Achtsamkeit'];
   return `<h1>Übungen</h1><p class="mute">Selbstwert und Selbstmitgefühl stehen ganz oben, weil sie das Fundament sind.</p>
   <div class="card tint"><label class="check" style="margin:0"><input type="checkbox" id="talk" ${S.set.talk ? 'checked' : ''}> <b>Gesprächsmodus</b></label><small>Juji liest dir die Fragen vor und du antwortest per Sprache.</small></div>
   <h3 style="margin-top:18px">Für dich empfohlen</h3><p class="mute" style="margin-top:0">${myTopics().length ? 'Passend zu: ' + myTopics().map(topicName).join(', ') : 'Wähle deine Themen beim Ankommen, dann passt Juji die Vorschläge an.'}</p><div class="grid">${recommended(4).map(k => `<button class="tile" data-go="ex-${k}">${I[EX[k].ico]}<b>${EX[k].title}</b><span>${EX[k].sub}</span></button>`).join('')}</div>
-  ${order.filter(g => groups[g]).map(g => `<h3 style="margin-top:18px">${g}</h3><div class="grid">${groups[g].map(([k, x]) => `<button class="tile" data-go="ex-${k}">${I[x.ico]}<b>${x.title}</b><span>${x.sub}</span></button>`).join('')}${g === 'Achtsamkeit' ? `<button class="tile" data-go="atmen">${I.wind}<b>Atemkreis</b><span>Mit Klängen, ein 4, aus 6</span></button><button class="tile" data-go="rituale">${I.candle}<b>Rituale</b><span>Kerze, Bad, Feuer, Mond</span></button>` : ''}</div>`).join('')}`;
+  ${order.filter(g => groups[g]).map(g => `<h3 style="margin-top:18px">${g}</h3><div class="grid">${Object.keys(XV).filter(k => XV[k].group === g).map(xTile).join('')}${groups[g].map(([k, x]) => `<button class="tile" data-go="ex-${k}">${I[x.ico]}<b>${x.title}</b><span>${x.sub}</span></button>`).join('')}${g === 'Achtsamkeit' ? `<button class="tile" data-go="atmen">${I.wind}<b>Atemkreis</b><span>Mit Klängen, ein 4, aus 6</span></button><button class="tile" data-go="rituale">${I.candle}<b>Rituale</b><span>Kerze, Bad, Feuer, Mond</span></button>` : ''}</div>`).join('')}`;
 };
 V.uebungen.bind = () => { $('#talk').onchange = async e => { S.set.talk = e.target.checked; await saveSet(); toast(S.set.talk ? 'Gesprächsmodus an.' : 'Gesprächsmodus aus.'); }; };
 
@@ -740,7 +772,7 @@ V.kalender = () => {
   <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<div class="wd">${d}</div>`).join('')}${cells.join('')}</div>
   <div class="legend" style="flex-wrap:wrap"><span><i style="background:var(--sage)"></i>Stimmung</span><span><i style="background:var(--rose)"></i>Periode</span><span><i class="lg-j"></i>Journal</span><span><i class="lg-e"></i>Essen</span><span><i class="lg-p"></i>Geplant</span></div></div>
   <div class="card" id="dayPanel"><h2>${fmtLong(sel)}</h2>
-  ${logs.length ? `<div class="list">${logs.map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><a class="x" href="#edit-${e.id}">Bearbeiten</a></div><small class="mute">${summary(e)}${e.nachgetragen ? ' · nachgetragen' : ''}</small></div>`).join('')}</div>` : `<p class="mute">${sel <= today() ? 'Für diesen Tag gibt es noch keine Einträge.' : 'Noch nichts geplant.'}</p>`}
+  ${logs.length ? `<div class="list">${logs.map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><a class="x" href="#${editHref(e)}">Bearbeiten</a></div><small class="mute">${summary(e)}${e.nachgetragen ? ' · nachgetragen' : ''}</small></div>`).join('')}</div>` : `<p class="mute">${sel <= today() ? 'Für diesen Tag gibt es noch keine Einträge.' : 'Noch nichts geplant.'}</p>`}
   ${plans.length ? `<h3 style="margin-top:12px">Geplant</h3>${plans.map(p => `<div class="goal"><label class="check"><input type="checkbox" data-plan="${p.id}" ${p.data.done ? 'checked' : ''}> ${p.data.time ? esc(p.data.time) + ' · ' : ''}${esc(p.data.title)}</label><button class="x" data-ics="${p.id}">Ins iPhone</button><button class="x" data-del="${p.id}">×</button></div>`).join('')}` : ''}
   ${sel <= today() ? `<h3 style="margin-top:14px">${sel === today() ? 'Eintragen' : 'Nachtragen'}</h3><div class="chips">${[['checkin', 'Check-in'], ['journal-frei', 'Journal'], ['essen', 'Essen'], ['zyklus', 'Zyklus'], ['ex-staerken', 'Selbstwert'], ['ex-gedanke', 'Gedanke'], ['ex-bindung', 'Beziehung']].map(([g, n]) => `<button type="button" class="chip" data-back="${g}">${n}</button>`).join('')}</div>` : ''}</div>
   <div class="card"><h3>Etwas planen</h3><input type="text" id="pTitle" placeholder="z. B. Neues Café ausprobieren" value="${esc(pd.title || '')}">
@@ -784,7 +816,7 @@ function stats(days = 30) {
   const es = S.entries.filter(e => e.ts >= since && LOG_TYPES.includes(e.type));
   const ci = es.filter(e => e.type === 'checkin'), food = es.filter(e => e.type === 'essen');
   const count = arr => { const m = {}; arr.flat().forEach(v => v && (m[v] = (m[v] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
-  const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  const avg = a => (a = a.filter(v => typeof v === 'number' && !isNaN(v))).length ? a.reduce((s, v) => s + v, 0) / a.length : null;
   const ciDay = d => ci.filter(e => e.day === d);
   const good = ci.filter(e => e.data.sleep >= 7), bad = ci.filter(e => e.data.sleep < 7);
   const arr = v => Array.isArray(v) ? v : v ? [v] : [];
@@ -954,11 +986,12 @@ V.astro = () => {
 };
 
 /* ---------- Verlauf ---------- */
-const TYPE_N = {angst: 'Ängste & Sorgen', ankommen: 'Ankommen', legung: 'Kartenlegung', checkin: 'Check-in', gedanke: 'Gedankentagebuch', selbst: 'Selbstwert & Mitgefühl', beziehung: 'Beziehung & System', achtsam: 'Achtsamkeit', journal: 'Journal', essen: 'Essen', zyklus: 'Zyklus', ki: 'KI', plan: 'Plan'};
-const LABELS = {selbstwert: 'Selbstwert', selbstwertWarum: 'Was für mich spricht', angst: 'Angst', mood: 'Stimmung', energy: 'Energie', stress: 'Stress', sleep: 'Schlaf (h)', sleepq: 'Schlaf', feel: 'Gefühle', body: 'Körper', move: 'Bewegung', care: 'Selbstfürsorge', themes: 'Themen', note: 'Notiz', text: 'Text', modus: 'Art', gefuehle: 'Gefühle', fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abendessen', snacks: 'Snacks', wasser: 'Wasser (Gläser)', suess: 'Süßes', anlass: 'Anlass', wie: 'Wie', notiz: 'Notiz', blutung: 'Blutung', schmerz: 'Schmerz', sym: 'Beschwerden', hilfe: 'Hilfe'};
-const entryTitle = e => e.ex && EX[e.ex] ? EX[e.ex].title : e.ex === 'atmen' ? 'Atemkreis' : e.ex === 'ritual' ? (e.data.ritual || 'Ritual') : e.type === 'journal' ? ({morgen: 'Morgenseiten', abend: 'Abend-Journal'}[e.data.modus] || 'Journal') : TYPE_N[e.type] || e.type;
+const TYPE_N = {schreiben: 'Schreibübung', angst: 'Ängste & Sorgen', ankommen: 'Ankommen', legung: 'Kartenlegung', checkin: 'Check-in', gedanke: 'Gedankentagebuch', selbst: 'Selbstwert & Mitgefühl', beziehung: 'Beziehung & System', achtsam: 'Achtsamkeit', journal: 'Journal', essen: 'Essen', zyklus: 'Zyklus', ki: 'KI', plan: 'Plan'};
+const LABELS = {phase: 'Tageszeit', traum: 'Traum / erster Gedanke', absicht: 'Absicht', freude: 'Vorfreude', gut: 'Was gut lief', dank: 'Dankbar für', situation: 'Situation', zuLaut: 'Zu laut', gedanken: 'Gedanken', fakten: 'Was wirklich passiert', koerper: 'Im Körper', reagieren: 'Muss ich reagieren?', schritt: 'Kleiner Schritt', brauche: 'Was ich brauche', braucheWie: 'Wie ich es mir gebe', jahr: 'Jahr', monate: 'Monate', faden: 'Roter Faden', ueberwunden: 'Gemeistert', vergessen: 'Fast vergessen', stolz: 'Stolz auf', rueck: 'Rückblick', aus: 'Ausblick', ringe: 'Kreise', staerkste: 'Stärkste Ressource', unabhaengig: 'Unabhängig von anderen', notiz: 'Kleiner Schritt', satz: 'Mein Satz', zufrieden: 'Zufriedenheit', wichtig: 'Aufmerksamkeit', klappte: 'Was gut funktioniert hat', anders: 'Was ich mir anders gewünscht hätte', mit: 'Mitnehmen', weiter: 'Weiterentwickeln', klein: 'Kleine Veränderung', was: 'Was passiert ist', gefuehl: 'Gefühl', selbstwert: 'Selbstwert', selbstwertWarum: 'Was für mich spricht', angst: 'Angst', mood: 'Stimmung', energy: 'Energie', stress: 'Stress', sleep: 'Schlaf (h)', sleepq: 'Schlaf', feel: 'Gefühle', body: 'Körper', move: 'Bewegung', care: 'Selbstfürsorge', themes: 'Themen', note: 'Notiz', text: 'Text', modus: 'Art', gefuehle: 'Gefühle', fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abendessen', snacks: 'Snacks', wasser: 'Wasser (Gläser)', suess: 'Süßes', anlass: 'Anlass', wie: 'Wie', notiz: 'Notiz', blutung: 'Blutung', schmerz: 'Schmerz', sym: 'Beschwerden', hilfe: 'Hilfe'};
+const editHref = e => e.ex && XV[e.ex] && e.ex !== 'ohr' ? e.ex : 'edit-' + e.id;
+const entryTitle = e => e.ex && XV[e.ex] ? XV[e.ex].title : e.ex && EX[e.ex] ? EX[e.ex].title : e.ex === 'atmen' ? 'Atemkreis' : e.ex === 'ritual' ? (e.data.ritual || 'Ritual') : e.type === 'journal' ? ({morgen: 'Morgenseiten', abend: 'Abend-Journal'}[e.data.modus] || 'Journal') : TYPE_N[e.type] || e.type;
 function summary(e) {
-  if (e.type === 'checkin') return `Stimmung ${MOODS[e.data.mood - 1]}, Energie ${ENERGY[e.data.energy - 1]}, Stress ${e.data.stress}${e.data.selbstwert != null ? ', Selbstwert ' + e.data.selbstwert : ''}`;
+  if (e.type === 'checkin') return `${e.data.phase === 'morgen' ? 'Morgen · ' : e.data.phase === 'abend' ? 'Abend · ' : ''}Stimmung ${MOODS[e.data.mood - 1]}, Energie ${ENERGY[e.data.energy - 1]}${e.data.stress != null ? ', Stress ' + e.data.stress : ''}${e.data.selbstwert != null ? ', Selbstwert ' + e.data.selbstwert : ''}`;
   if (e.type === 'essen') return esc([e.data.suess, (e.data.anlass || []).join(', ')].filter(Boolean).join(' · ') || 'eingetragen');
   if (e.type === 'zyklus') return esc(`Blutung: ${e.data.blutung}${e.data.schmerz ? ', Schmerz ' + e.data.schmerz : ''}`);
   if (e.type === 'plan') return esc(e.data.title);
@@ -968,8 +1001,8 @@ function summary(e) {
 }
 V.verlauf = () => { const list = S.entries.filter(e => LOG_TYPES.includes(e.type) || e.type === 'ki' || e.type === 'legung'); return `${back('ich', 'Ich')}<h1>Verlauf</h1>
   ${list.length ? `<div class="card list">${list.slice(0, 300).map(e => `<div class="it"><div class="h"><span>${entryTitle(e)}</span><small>${fmtDay(e.day)}</small></div>
-  <details><summary class="mute" style="font-weight:400">${summary(e)}</summary>${e.type === 'ki' ? `<div class="ai">${md(e.data.text)}</div>` : Object.entries(e.data).map(([k, v]) => `<p><small>${LABELS[k] || k}</small><br><span style="white-space:pre-wrap">${Array.isArray(v) ? v.map(x => `<span class="tag">${esc(x)}</span>`).join('') : esc(v)}</span></p>`).join('')}
-  <div class="row"><a class="x" href="#edit-${e.id}">Bearbeiten</a><button class="x" data-del="${e.id}">Eintrag löschen</button></div></details></div>`).join('')}</div>` : '<div class="card"><p class="mute">Noch keine Einträge. Dein erster Check-in wartet.</p></div>'}`; };
+  <details><summary class="mute" style="font-weight:400">${summary(e)}</summary>${e.type === 'ki' ? `<div class="ai">${md(e.data.text)}</div>` : Object.entries(e.data).map(([k, v]) => `<p><small>${LABELS[k] || k}</small><br><span style="white-space:pre-wrap">${fmtObj(v)}</span></p>`).join('')}
+  <div class="row"><a class="x" href="#${editHref(e)}">Bearbeiten</a><button class="x" data-del="${e.id}">Eintrag löschen</button></div></details></div>`).join('')}</div>` : '<div class="card"><p class="mute">Noch keine Einträge. Dein erster Check-in wartet.</p></div>'}`; };
 V.verlauf.bind = root => root.addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   if (b.dataset.sure) { await delEntry(b.dataset.del); render(); toast('Gelöscht.'); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? Nochmal tippen'; }
@@ -1115,29 +1148,126 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- Karten & Energie ---------- */
 const astroTabs = act => `<div class="seg">${[['astro', 'Horoskop'], ['astro-legung', 'Karten'], ['astro-energie', 'Energie']].map(([h, n]) => `<a href="#${h}" class="${h === act ? 'on' : ''}">${n}</a>`).join('')}</div>`;
 const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayStr(d); };
-let legKind = 'tag', freeDraw = null;
+/* Legungen: Lenormand (36) oder Große Arkana (22) */
+const LEG = S.leg = {deck: null, anlass: 'tag', lay: null, v3: 'kern', free: {}, sel: null};
+const ANLASS = {tag: 'Tag', woche: 'Woche', monat: 'Monat', jahr: 'Jahr', thema: 'Thema', frage: 'Frage'};
+const LAY_DEF = {tag: 1, woche: 3, monat: 3, jahr: 9, thema: 9, frage: 3};
+const LAYS = {1: '1 Karte', 3: '3er-Legung', 9: '9er-Legung (3×3)', 36: 'Große Tafel'};
+const THEMEN = ['Beziehung', 'Job', 'Entscheidung', 'Selbstwert', 'Familie', 'Freundschaft', 'Gesundheit', 'Geld'];
+const legDeck = () => LEG.deck || S.set.deck || 'lenormand';
+const legLay = () => { const l = LEG.lay || LAY_DEF[LEG.anlass]; return legDeck() === 'arkana' && l === 36 ? 9 : l; };
+const cInfo = (deck, i) => deck === 'lenormand'
+  ? {name: Lenormand.L[i][0], kw: Lenormand.L[i][1], area: Lenormand.L[i][2], msg: Lenormand.L[i][3], q: Lenormand.L[i][4], svg: Lenormand.svg(i), nr: i + 1}
+  : {name: Cards.C[i][1], kw: Cards.C[i][2].split(', '), msg: Cards.C[i][3], q: Cards.C[i][4], svg: Cards.svg(i), nr: Cards.C[i][0]};
+const hashS = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+function drawN(total, n, seed) {
+  const idx = [...Array(total).keys()], out = []; let r = seed ? hashS(seed) : 0;
+  for (let k = 0; k < n; k++) { r = seed ? hashS(seed + ':' + k + ':' + r) : crypto.getRandomValues(new Uint32Array(1))[0]; out.push(idx.splice(r % idx.length, 1)[0]); }
+  return out;
+}
+const periodKey = a => ({tag: today(), woche: weekKey(), monat: today().slice(0, 7), jahr: today().slice(0, 4)})[a];
+function legIdx(deck = legDeck(), anlass = LEG.anlass, lay = legLay()) {
+  const total = deck === 'lenormand' ? 36 : 22;
+  if (anlass === 'thema' || anlass === 'frage') return LEG.free[deck + anlass + lay] || null;
+  return drawN(total, lay, [deck, anlass, lay, periodKey(anlass), S.set.birth || ''].join('|'));
+}
+function posNames(lay) {
+  if (lay === 1) return [{tag: 'Deine Karte für heute', woche: 'Deine Karte der Woche', monat: 'Deine Karte des Monats', jahr: 'Deine Jahreskarte', thema: 'Dein Impuls', frage: 'Deine Antwort'}[LEG.anlass]];
+  if (lay === 3) return LEG.v3 === 'zeit' ? ['Vergangenheit', 'Gegenwart', 'Zukunft'] : ['Kern', 'Einfluss', 'Tendenz'];
+  if (lay === 9) { const rows = ['Gedanken', 'Situation', 'Fundament'], cols = ['Vergangenheit', 'Gegenwart', 'Zukunft']; return rows.flatMap((r, i) => cols.map((c, j) => i === 1 && j === 1 ? 'Kern' : `${r} · ${c}`)); }
+  return [];
+}
+const q = s => `„${s}“`;
+function read3(cs) {
+  const k = cs.map(c => c.kw[0]);
+  return LEG.v3 === 'zeit' ? `Hinter dir liegt das Thema ${q(k[0])}. Gerade geht es um ${q(k[1])}. Die Bewegung zeigt in Richtung ${q(k[2])}.`
+    : `Im Kern geht es um ${q(k[0])}. Beeinflusst wird das von ${q(k[1])}. Die Tendenz: ${q(k[2])}.`;
+}
+function read9(cs) {
+  const k = cs.map(c => c.kw[0]);
+  return `<p><b>Im Kern:</b> ${q(k[4])} (${cs[4].name}).</p><p><b>Was dich gedanklich beschäftigt</b> (obere Reihe): ${k.slice(0, 3).map(q).join(', ')}.</p><p><b>Was gerade ist</b> (mittlere Reihe): ${k.slice(3, 6).map(q).join(', ')}.</p><p><b>Was darunter wirkt</b> (untere Reihe): ${k.slice(6).map(q).join(', ')}.</p><p><b>Woher es kommt</b> (linke Spalte): ${[0, 3, 6].map(i => q(k[i])).join(', ')}. <b>Wohin es geht</b> (rechte Spalte): ${[2, 5, 8].map(i => q(k[i])).join(', ')}.</p><p class="mute">Die vier Ecken ${[0, 2, 6, 8].map(i => cs[i].name).join(', ')} zeigen den Rahmen der Situation.</p>`;
+}
+function tafelRead(idx) {
+  const L = Lenormand.L, me = (S.set.legPerson || 'dame') === 'dame' ? 28 : 27, other = me === 28 ? 27 : 28, p = idx.indexOf(me);
+  const nm = i => `<b>${L[i][0]}</b> (${L[i][1][0]})`, house = pos => pos < 32 ? `im Haus ${L[pos][0]}, dem Bereich ${q(L[pos][2])}` : 'unter den Schicksalskarten';
+  let h = `<p>Deine Karte, ${L[me][0]}, liegt ${house(p)}.</p>`;
+  if (p >= 32) h += '<p>Du liegst bei den vier Schicksalskarten. Was gerade geschieht, betrifft dich sehr direkt und will bewusst angeschaut werden.</p>';
+  else {
+    const r = Math.floor(p / 8), c = p % 8, at = (rr, cc) => rr >= 0 && rr < 4 && cc >= 0 && cc < 8 ? idx[rr * 8 + cc] : null;
+    const left = idx.slice(r * 8, p), right = idx.slice(p + 1, r * 8 + 8), above = [...Array(r).keys()].map(rr => at(rr, c)), below = [...Array(3 - r).keys()].map(k => at(r + 1 + k, c));
+    const near = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].map(([a, b]) => at(r + a, c + b)).filter(x => x != null);
+    h += `<p><b>Ganz nah bei dir:</b> ${near.map(nm).join(', ')}. Das sind die Themen, die dich gerade am meisten berühren.</p>`;
+    if (left.length) h += `<p><b>Hinter dir</b> (links): ${left.map(i => L[i][0]).join(', ')}. Das wirkt nach oder geht gerade.</p>`;
+    if (right.length) h += `<p><b>Vor dir</b> (rechts): ${right.map(i => L[i][0]).join(', ')}. Das kommt auf dich zu.</p>`;
+    if (above.length) h += `<p><b>Über dir</b>: ${above.map(i => L[i][0]).join(', ')}. Das beschäftigt deine Gedanken.</p>`;
+    if (below.length) h += `<p><b>Unter dir</b>: ${below.map(i => L[i][0]).join(', ')}. Darauf stehst du, das hast du in der Hand.</p>`;
+  }
+  const po = idx.indexOf(other); h += `<p>${L[other][0]} liegt ${house(po)}${p < 32 && po < 32 ? `, ${Math.abs(Math.floor(po / 8) - Math.floor(p / 8)) + Math.abs(po % 8 - p % 8) <= 2 ? 'nah bei dir' : 'eher weit weg von dir'}` : ''}.</p>`;
+  h += '<h3>Wichtige Karten und ihre Häuser</h3>' + [[23, 'Liebe'], [24, 'Bindung'], [34, 'Beruf und Halt'], [33, 'Geld und Fülle'], [4, 'Gesundheit'], [15, 'Hoffnung']].map(([k, t]) => { const pp = idx.indexOf(k); return `<p><b>${L[k][0]}</b> (${t}) liegt ${house(pp)}.</p>`; }).join('');
+  h += `<h3>Die vier Schicksalskarten</h3><p>${idx.slice(32).map(nm).join(', ')}. Sie zeigen, was gerade bei allem mitschwingt.</p>`;
+  return h;
+}
 function legungView() {
-  const seeds = {tag: 'tag' + today(), woche: 'woche' + weekKey(), monat: 'monat' + today().slice(0, 7)};
-  const names = Cards.SPREADS[legKind];
-  const idx = legKind === 'frage' ? freeDraw : Cards.draw(names.length, seeds[legKind] + (S.set.birth || ''));
-  const label = {tag: 'Heute', woche: 'Diese Woche', monat: 'Dieser Monat', frage: 'Deine Frage'};
+  const deck = legDeck(), lay = legLay(), idx = legIdx(), free = LEG.anlass === 'thema' || LEG.anlass === 'frage';
+  const lays = deck === 'lenormand' ? [1, 3, 9, 36] : [1, 3, 9], names = posNames(lay), cs = idx ? idx.map(i => cInfo(deck, i)) : [];
+  let body = '';
+  if (idx && lay <= 3) body = `<div class="spread n${lay}">${cs.map((c, i) => `<div class="slot" style="animation-delay:${i * .25}s"><small>${names[i]}</small>${c.svg}</div>`).join('')}</div>
+    ${lay === 3 ? `<div class="card tint"><small>Zusammen gelesen</small><p style="margin:.3em 0 0">${read3(cs)}</p></div>` : ''}
+    ${cs.map((c, i) => `<div class="card"><small>${names[i]}</small><h2 style="margin:.15em 0">${c.nr}. ${c.name}</h2><p class="mute" style="margin:0 0 6px">${c.kw.join(', ')}</p><p>${c.msg}</p><p class="wenn"><b>Frage an dich:</b> ${c.q}</p></div>`).join('')}`;
+  else if (idx && lay === 9) body = `<div class="spread n9">${cs.map((c, i) => `<button type="button" class="slot ${i === 4 ? 'kern' : ''} ${LEG.sel === i ? 'sel' : ''}" data-ls="${i}" style="animation-delay:${i * .12}s">${c.svg}<small>${names[i]}</small></button>`).join('')}</div>
+    <div id="lDet"></div><div class="card tint"><small>Zusammen gelesen</small>${read9(cs)}</div>
+    <details class="card"><summary>Alle neun Karten im Einzelnen</summary>${cs.map((c, i) => `<p><small>${names[i]}</small><br><b>${c.name}</b>: ${c.msg}</p>`).join('')}</details>`;
+  else if (idx && lay === 36) { const me = (S.set.legPerson || 'dame') === 'dame' ? 28 : 27;
+    body = `<div class="row" style="margin-bottom:8px"><small>Deine Karte:</small><div class="chips">${[['dame', 'Dame'], ['herr', 'Herr']].map(([k, n]) => `<button type="button" class="chip ${(S.set.legPerson || 'dame') === k ? 'on' : ''}" data-lp="${k}">${n}</button>`).join('')}</div></div>
+    <div class="tafel">${idx.slice(0, 32).map((ci, i) => `<button type="button" class="tc ${ci === me ? 'me' : ''} ${LEG.sel === i ? 'sel' : ''}" data-ls="${i}">${Lenormand.svg(ci)}</button>`).join('')}</div>
+    <small style="display:block;text-align:center;margin:8px 0 4px">Die vier Schicksalskarten</small><div class="tafel four">${idx.slice(32).map((ci, k) => `<button type="button" class="tc ${ci === me ? 'me' : ''} ${LEG.sel === 32 + k ? 'sel' : ''}" data-ls="${32 + k}">${Lenormand.svg(ci)}</button>`).join('')}</div>
+    <p class="mute" style="font-size:13px;text-align:center">Tippe auf eine Karte, um sie zu lesen.</p><div id="lDet"></div>
+    <div class="card tint"><small>Deine Große Tafel</small>${tafelRead(idx)}</div>`; }
   return `${back('ich', 'Ich')}<h1>Sterne & Zahlen</h1>${astroTabs('astro-legung')}
-  <div class="chips" style="margin-bottom:14px">${Object.keys(label).map(k => `<button type="button" class="chip ${k === legKind ? 'on' : ''}" data-leg="${k}">${label[k]}</button>`).join('')}</div>
-  <p class="note">Karten sind ein Spiegel, keine Vorhersage. Lies sie als Einladung: Was davon berührt dich, und was nicht?</p>
-  ${legKind === 'frage' ? `<div class="card"><label class="f" style="margin-top:0">Was möchtest du betrachten?</label><div class="tw"><input type="text" id="lQ" placeholder="z. B. Wie gehe ich gut mit meiner Verlustangst um?">${micBtn}</div><button class="btn" id="lDraw" style="margin-top:10px">Karten ziehen</button></div>` : ''}
-  ${idx ? `<div class="spread n${idx.length}">${idx.map((ci, i) => `<div class="slot" style="animation-delay:${i * .25}s"><small>${names[i]}</small>${Cards.svg(ci)}</div>`).join('')}</div>
-  ${idx.map((ci, i) => { const c = Cards.C[ci]; return `<div class="card"><small>${names[i]}</small><h2 style="margin:.15em 0">${c[1]}</h2><p class="mute" style="margin:0 0 6px">${c[2]}</p><p>${c[3]}</p><p class="wenn"><b>Frage an dich:</b> ${c[4]}</p></div>`; }).join('')}
+  <div class="seg"><a href="#" data-ldk="lenormand" class="${deck === 'lenormand' ? 'on' : ''}">Lenormand</a><a href="#" data-ldk="arkana" class="${deck === 'arkana' ? 'on' : ''}">Große Arkana</a></div>
+  <small>Wofür?</small><div class="chips" style="margin:4px 0 10px">${Object.entries(ANLASS).map(([k, n]) => `<button type="button" class="chip ${k === LEG.anlass ? 'on' : ''}" data-la="${k}">${n}</button>`).join('')}</div>
+  <small>Legung</small><div class="chips" style="margin:4px 0 10px">${lays.map(l => `<button type="button" class="chip ${l === lay ? 'on' : ''}" data-ll="${l}">${LAYS[l]}</button>`).join('')}</div>
+  ${lay === 3 ? `<div class="chips" style="margin:-2px 0 10px">${[['kern', 'Kern · Einfluss · Tendenz'], ['zeit', 'Vergangenheit · Gegenwart · Zukunft']].map(([k, n]) => `<button type="button" class="chip ${LEG.v3 === k ? 'on' : ''}" data-lv="${k}">${n}</button>`).join('')}</div>` : ''}
+  <p class="note">Karten sind ein Spiegel, keine Vorhersage. Lies sie als Einladung: Was davon berührt dich, und was nicht?${!free ? ` Für ${ANLASS[LEG.anlass] === 'Tag' ? 'heute' : 'diese' + (LEG.anlass === 'jahr' ? 's Jahr' : LEG.anlass === 'monat' ? 'n Monat' : ' Woche')} bleibt die Legung gleich.` : ''}</p>
+  ${free ? `<div class="card">${LEG.anlass === 'thema' ? `<label class="f" style="margin-top:0">Welches Thema?</label>${chipHTML('lThema', THEMEN, LEG.thema ? [LEG.thema] : [], true)}<label class="f">Was genau möchtest du anschauen? (optional)</label>` : '<label class="f" style="margin-top:0">Was möchtest du betrachten?</label>'}
+    <div class="tw"><input type="text" id="lQ" value="${esc(LEG.frage || '')}" placeholder="${LEG.anlass === 'thema' ? 'z. B. Wie stehe ich gerade in meiner Beziehung?' : 'z. B. Wie gehe ich gut mit meiner Verlustangst um?'}">${micBtn}</div><button class="btn" id="lDraw" style="margin-top:10px">${idx ? 'Neu mischen' : 'Karten ziehen'}</button></div>` : ''}
+  ${body}
+  ${idx ? `${S.set.apiKey ? `<div class="card"><small>Deutung von Juji (KI)</small><div id="lAi" class="ai"></div><button class="btn ghost" id="lAiGo">Legung deuten lassen</button></div>` : ''}
   <div class="card"><label class="f" style="margin-top:0">Was berührt dich an dieser Legung?</label><div class="tw"><textarea id="lNote"></textarea>${micBtn}</div><button class="btn" id="lSave" style="margin-top:10px">Im Journal speichern</button></div>` : ''}`;
 }
+function legSummary() {
+  const deck = legDeck(), lay = legLay(), idx = legIdx(), names = posNames(lay);
+  if (lay === 36) { const me = (S.set.legPerson || 'dame') === 'dame' ? 28 : 27, p = idx.indexOf(me); return [`Personenkarte ${Lenormand.L[me][0]} auf Platz ${p + 1}${p < 32 ? ' (Haus ' + Lenormand.L[p][0] + ')' : ' (Schicksalskarten)'}`, ...idx.map((ci, i) => `${i + 1}: ${Lenormand.L[ci][0]}`)]; }
+  return idx.map((ci, i) => `${names[i]}: ${cInfo(deck, ci).name}`);
+}
 function bindLegung(root) {
-  bindMics(root);
-  root.querySelectorAll('[data-leg]').forEach(b => b.onclick = () => { legKind = b.dataset.leg; freeDraw = null; render(); });
-  const d = $('#lDraw'); if (d) d.onclick = () => { freeDraw = Cards.draw(3); S.legQ = $('#lQ').value.trim(); render(); };
+  bindMics(root); bindChips(root);
+  const re = () => { LEG.sel = null; render(); };
+  root.querySelectorAll('[data-ldk]').forEach(a => a.onclick = async ev => { ev.preventDefault(); LEG.deck = a.dataset.ldk; S.set.deck = LEG.deck; await saveSet(); re(); });
+  root.querySelectorAll('[data-la]').forEach(b => b.onclick = () => { LEG.anlass = b.dataset.la; LEG.lay = null; re(); });
+  root.querySelectorAll('[data-ll]').forEach(b => b.onclick = () => { LEG.lay = +b.dataset.ll; re(); });
+  root.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { LEG.v3 = b.dataset.lv; re(); });
+  root.querySelectorAll('[data-lp]').forEach(b => b.onclick = async () => { S.set.legPerson = b.dataset.lp; await saveSet(); re(); });
+  root.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.ls, deck = legDeck(), idx = legIdx(), c = cInfo(deck, idx[i]), lay = legLay();
+    root.querySelectorAll('[data-ls]').forEach(x => x.classList.toggle('sel', x === b)); LEG.sel = i;
+    $('#lDet').innerHTML = `<div class="card tcardrow" style="align-items:flex-start"><div style="width:70px;flex:none">${c.svg}</div><div><small>${lay === 36 ? (i < 32 ? `Platz ${i + 1} · Haus ${Lenormand.L[i][0]} (${Lenormand.L[i][2]})` : 'Schicksalskarte') : posNames(lay)[i]}</small><h3 style="margin:.1em 0">${c.name}</h3><p class="mute" style="margin:0 0 4px;font-size:14px">${c.kw.join(', ')}</p><p style="margin:0 0 6px">${c.msg}</p><p class="wenn" style="margin:0"><b>Frage:</b> ${c.q}</p></div></div>`;
+  });
+  const d = $('#lDraw'); if (d) d.onclick = () => {
+    const deck = legDeck(), lay = legLay(); LEG.frage = $('#lQ').value.trim(); if (LEG.anlass === 'thema') LEG.thema = chipsVal(root, 'lThema')[0] || '';
+    if (LEG.anlass === 'thema' && !LEG.thema && !LEG.frage) return toast('Wähle zuerst ein Thema.');
+    LEG.free[deck + LEG.anlass + lay] = drawN(deck === 'lenormand' ? 36 : 22, lay); re();
+  };
+  const ai = $('#lAiGo'); if (ai) ai.onclick = async () => {
+    const out = $('#lAi'); ai.disabled = true; out.innerHTML = '<p class="mute">Juji schaut sich deine Karten an …</p>';
+    const deck = legDeck() === 'lenormand' ? 'Lenormand' : 'Große Arkana (Tarot)', lay = legLay();
+    const user = `Kontext:\n${context()}\n\nIch habe eine Kartenlegung gemacht: ${deck}, ${LAYS[lay]}${lay === 3 ? ' (' + posNames(3).join(' · ') + ')' : ''}, Anlass: ${ANLASS[LEG.anlass]}${LEG.thema ? ', Thema: ' + LEG.thema : ''}${LEG.frage ? ', Frage: ' + LEG.frage : ''}.\n${lay === 36 ? 'Große Tafel, 4 Reihen à 8 Karten plus 4 Schicksalskarten, ich bin die Personenkarte ' + ((S.set.legPerson || 'dame') === 'dame' ? 'Dame' : 'Herr') + '. ' : ''}Karten:\n${legSummary().join('\n')}\n\nBitte deute die Legung warm, reflektierend und ohne Vorhersagen oder Angstmachen, als Spiegel für meine Selbstreflexion, mit Blick auf meinen Selbstwert. Lies bei Lenormand auch Kombinationen benachbarter Karten. Höchstens 350 Wörter, schließe mit einer Frage an mich.`;
+    try { const text = await callClaude(SYSTEM, user, 6000); out.innerHTML = md(text); S.legAi = text; ai.remove(); }
+    catch (e) { out.innerHTML = `<p class="note">Das hat nicht geklappt: ${esc(e.message)}</p>`; ai.disabled = false; }
+  };
   const sv = $('#lSave'); if (sv) sv.onclick = async () => {
-    const names = Cards.SPREADS[legKind], seeds = {tag: 'tag' + today(), woche: 'woche' + weekKey(), monat: 'monat' + today().slice(0, 7)};
-    const idx = legKind === 'frage' ? freeDraw : Cards.draw(names.length, seeds[legKind] + (S.set.birth || ''));
-    await saveEntry('legung', {art: legKind, frage: legKind === 'frage' ? S.legQ || '' : '', karten: idx.map((ci, i) => names[i] + ': ' + Cards.C[ci][1]), notiz: $('#lNote').value.trim()});
-    celebrate('Gespeichert.');
+    await saveEntry('legung', {art: ANLASS[LEG.anlass], deck: legDeck() === 'lenormand' ? 'Lenormand' : 'Große Arkana', legung: LAYS[legLay()], thema: LEG.thema || '', frage: LEG.frage || '', karten: legSummary().slice(0, legLay() === 36 ? 1 : 9).concat(legLay() === 36 ? legIdx().slice(32).map(ci => 'Schicksal: ' + Lenormand.L[ci][0]) : []), deutung: S.legAi || '', notiz: $('#lNote').value.trim()});
+    S.legAi = null; celebrate('Gespeichert.');
   };
 }
 let enKind = 'tag';
@@ -1195,7 +1325,7 @@ V.rueckblick = () => {
   const [y, m] = rvMonth.split('-').map(Number), pm = (() => { const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
   const inM = (e, ym) => e.day.slice(0, 7) === ym;
   const es = S.entries.filter(e => inM(e, rvMonth) && LOG_TYPES.includes(e.type)), ci = es.filter(e => e.type === 'checkin');
-  const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : null;
+  const avg = a => (a = a.filter(v => typeof v === 'number' && !isNaN(v))).length ? a.reduce((x, v) => x + v, 0) / a.length : null;
   const sw = avg(ci.filter(e => e.data.selbstwert != null).map(e => e.data.selbstwert)), swPrev = avg(S.entries.filter(e => e.type === 'checkin' && inM(e, pm) && e.data.selbstwert != null).map(e => e.data.selbstwert));
   const mood = avg(ci.map(e => e.data.mood)), moodPrev = avg(S.entries.filter(e => e.type === 'checkin' && inM(e, pm)).map(e => e.data.mood));
   const days = new Date(y, m, 0).getDate();
@@ -1270,14 +1400,240 @@ function bindEdit(root) {
   $('#edDel').onclick = async ev => { const b = ev.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delEntry(e.id); toast('Gelöscht.'); history.back(); };
 }
 
+/* ---------- Schreibübungen & Kreise der Unterstützung (v5) ---------- */
+const XV = {
+  jahreskreis: {title: 'Jahreskreis', sub: 'Dein Jahr als zusammenhängende Geschichte', group: 'Schreiben & Rückblick'},
+  ohr: {title: 'Das Ohr', sub: 'Wenn eine Situation nachhallt', group: 'Schreiben & Rückblick'},
+  lebensbereiche: {title: 'Lebensbereiche', sub: 'Rückblick und Ausblick statt Vorsätze', group: 'Schreiben & Rückblick'},
+  kreise: {title: 'Kreise der Unterstützung', sub: 'Deine Ressourcen, von innen nach außen', group: 'Selbstwert'}
+};
+const xIco = {
+  jahreskreis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.3 4.3M14.1 14.1l4.3 4.3M18.4 5.6l-4.3 4.3M9.9 14.1l-4.3 4.3"/></svg>',
+  ohr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3.5 6.5S12 20 10 20s-3-1.5-3-3"/><path d="M10 9.5a2 2 0 0 1 4 0c0 1.5-2 2-2 3.5"/></svg>',
+  lebensbereiche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/><path d="M12 12 12 6l4.5 1.5Z" fill="currentColor" opacity=".35"/></svg>',
+  kreise: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>'
+};
+const xTile = k => `<button class="tile" data-go="${k}">${xIco[k]}<b>${XV[k].title}</b><span>${XV[k].sub}</span></button>`;
+const living = (ex, jahr) => S.entries.find(e => e.ex === ex && (!jahr || e.data.jahr === jahr));
+let xTimer = null;
+async function persistLiving(type, ex, data, jahr) {
+  const e = living(ex, jahr);
+  if (e) { e.data = data; e.updated = Date.now(); await updateEntry(e); return e; }
+  return saveEntry(type, data, {ex, day: today()});
+}
+const autosave = (fn, ms = 900) => { clearTimeout(xTimer); xTimer = setTimeout(fn, ms); };
+const nowYear = () => { const d = new Date(); return d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1; };
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const pol = (cx, cy, r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+const wedge = (cx, cy, r0, r1, a0, a1) => { const [x0, y0] = pol(cx, cy, r1, a0), [x1, y1] = pol(cx, cy, r1, a1), [x2, y2] = pol(cx, cy, r0, a1), [x3, y3] = pol(cx, cy, r0, a0), big = a1 - a0 > Math.PI ? 1 : 0; return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r1} ${r1} 0 ${big} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}A${r0} ${r0} 0 ${big} 0 ${x3.toFixed(1)} ${y3.toFixed(1)}Z`; };
+
+/* Jahreskreis */
+let jk = null;
+const SEASON = ['#c9d6dc', '#c9d6dc', '#cfe0c4', '#cfe0c4', '#cfe0c4', '#f1d7b8', '#f1d7b8', '#f1d7b8', '#ead0c4', '#ead0c4', '#ead0c4', '#c9d6dc'];
+const SEASON_D = ['#7f9aa6', '#7f9aa6', '#7fa87e', '#7fa87e', '#7fa87e', '#d99a5b', '#d99a5b', '#d99a5b', '#c0846d', '#c0846d', '#c0846d', '#7f9aa6'];
+function jkSvg() {
+  const step = Math.PI * 2 / 12;
+  return `<svg viewBox="0 0 300 300" class="jkreis" role="img" aria-label="Jahreskreis">${MONTHS.map((m, i) => {
+    const filled = jk.data.monate[m] && (jk.data.monate[m].was || jk.data.monate[m].gefuehl), sel = jk.sel === i;
+    const [tx, ty] = pol(150, 150, 104, (i + .5) * step);
+    return `<g data-m="${i}" style="cursor:pointer"><path d="${wedge(150, 150, 52, 142, i * step + .012, (i + 1) * step - .012)}" fill="${filled ? SEASON_D[i] : SEASON[i]}" opacity="${sel ? 1 : filled ? .9 : .75}" ${sel ? 'stroke="var(--ink)" stroke-width="2.5"' : ''}/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="${filled ? '#fff' : '#4a4a40'}">${m.slice(0, 3)}</text>${filled ? `<circle cx="${pol(150, 150, 126, (i + .5) * step)[0].toFixed(1)}" cy="${pol(150, 150, 126, (i + .5) * step)[1].toFixed(1)}" r="3.5" fill="#fff"/>` : ''}</g>`;
+  }).join('')}<circle cx="150" cy="150" r="48" fill="var(--card)"/><text x="150" y="146" text-anchor="middle" font-size="26" font-weight="800" fill="var(--sage-d)">${esc(jk.data.jahr)}</text><text x="150" y="168" text-anchor="middle" font-size="11" fill="var(--mute)">${Object.values(jk.data.monate).filter(x => x.was || x.gefuehl).length} von 12</text></svg>`;
+}
+function monthHint(jahr, i) {
+  const pre = `${jahr}-${pad(i + 1)}`, es = S.entries.filter(e => e.day.startsWith(pre) && LOG_TYPES.includes(e.type));
+  if (!es.length) return '';
+  const ci = es.filter(e => e.type === 'checkin' && typeof e.data.mood === 'number'), mood = ci.length ? Math.round(ci.reduce((s, e) => s + e.data.mood, 0) / ci.length) : null;
+  const fe = {}; es.forEach(e => [...(e.data.feel || []), ...(e.data.gefuehle || [])].forEach(f => fe[f] = (fe[f] || 0) + 1));
+  const top = Object.entries(fe).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+  return `<p class="note">Juji erinnert sich: ${es.length} Einträge${mood ? `, Stimmung meist „${MOODS[mood - 1]}“` : ''}${top.length ? `, oft ${top.join(', ')}` : ''}.</p>`;
+}
+V.jahreskreis = () => {
+  const jahr = String(S.jkYear || nowYear());
+  const e = living('jahreskreis', jahr);
+  jk = {sel: jk && jk.data.jahr === jahr ? jk.sel : null, data: e ? JSON.parse(JSON.stringify(e.data)) : {jahr, monate: {}, faden: '', ueberwunden: '', vergessen: '', stolz: ''}};
+  return `${back('uebungen', 'Übungen')}<h1>Jahreskreis ${esc(jahr)}</h1>
+  <p class="mute">Statt Monat für Monat einzeln zu betrachten, siehst du dein Jahr hier als Kreis. So entsteht eine zusammenhängende Geschichte: Dein Gehirn verknüpft Erinnerungen mit Gefühlen, und du entdeckst Entwicklungen, Vergessenes und das, was du gemeistert hast.</p>
+  <div class="seg">${[nowYear() - 1, nowYear(), nowYear() + 1].map(y => `<a href="#" data-jky="${y}" class="${String(y) === jahr ? 'on' : ''}">${y}</a>`).join('')}</div>
+  <div class="card" style="text-align:center"><div id="jkSvg">${jkSvg()}</div><small>Tippe auf einen Monat. Du kannst in beliebiger Reihenfolge schreiben.</small></div>
+  <div id="jkEdit"></div>
+  <div class="card tint"><h2>Deine Geschichte</h2><p class="mute">Wenn du ein paar Monate gefüllt hast: Schau auf den ganzen Kreis.</p>
+  <label class="f">Welcher rote Faden zieht sich durch dein Jahr?</label><div class="tw"><textarea data-jk="faden" placeholder="z. B. Ich habe gelernt, öfter Nein zu sagen.">${esc(jk.data.faden)}</textarea>${micBtn}</div>
+  <label class="f">Was hast du überwunden oder gemeistert?</label><div class="tw"><textarea data-jk="ueberwunden">${esc(jk.data.ueberwunden)}</textarea>${micBtn}</div>
+  <label class="f">Was hattest du schon fast vergessen?</label><div class="tw"><textarea data-jk="vergessen">${esc(jk.data.vergessen)}</textarea>${micBtn}</div>
+  <label class="f">Worauf bist du stolz?</label><div class="tw"><textarea data-jk="stolz">${esc(jk.data.stolz)}</textarea>${micBtn}</div>
+  <button class="btn full" id="jkStory" style="margin-top:12px">Als Geschichte lesen</button></div>
+  <div id="jkRead"></div><small class="mute">Wird automatisch gespeichert.</small>`;
+};
+function jkEditor() {
+  const box = $('#jkEdit'); if (!box) return;
+  if (jk.sel == null) { box.innerHTML = ''; return; }
+  const m = MONTHS[jk.sel], d = jk.data.monate[m] || {};
+  box.innerHTML = `<div class="card" style="border-left:6px solid ${SEASON_D[jk.sel]}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${m}</h2><div class="row"><button class="x" data-jkn="-1">‹ zurück</button><button class="x" data-jkn="1">weiter ›</button></div></div>
+  ${monthHint(jk.data.jahr, jk.sel)}<p class="mute" style="font-size:14px">Hilft dir beim Erinnern: Fotos, Kalender oder Nachrichten aus dem ${m}.</p>
+  <label class="f">Was ist passiert? Was war wichtig?</label><div class="tw"><textarea data-jkm="was" placeholder="Begegnungen, Orte, Entscheidungen, kleine Momente …">${esc(d.was || '')}</textarea>${micBtn}</div>
+  <label class="f">Welches Gefühl verbindest du mit diesem Monat?</label><div class="tw"><input type="text" data-jkm="gefuehl" value="${esc(d.gefuehl || '')}" placeholder="z. B. Aufbruch, Erschöpfung, Leichtigkeit">${micBtn}</div></div>`;
+  bindMics(box);
+  box.querySelectorAll('[data-jkm]').forEach(i => i.oninput = () => { const mm = jk.data.monate[m] = jk.data.monate[m] || {}; mm[i.dataset.jkm] = i.value; jkSave(); });
+  box.querySelectorAll('[data-jkn]').forEach(b => b.onclick = () => { jk.sel = (jk.sel + +b.dataset.jkn + 12) % 12; $('#jkSvg').innerHTML = jkSvg(); jkEditor(); });
+}
+const jkSave = () => autosave(() => { const d = JSON.parse(JSON.stringify(jk.data)); Object.keys(d.monate).forEach(k => { if (!d.monate[k].was && !d.monate[k].gefuehl) delete d.monate[k]; }); persistLiving('schreiben', 'jahreskreis', d, d.jahr); $('#jkSvg') && ($('#jkSvg').innerHTML = jkSvg()); });
+V.jahreskreis.bind = root => {
+  bindMics(root); jkEditor();
+  $('#jkSvg').addEventListener('click', ev => { const g = ev.target.closest('[data-m]'); if (!g) return; jk.sel = +g.dataset.m; $('#jkSvg').innerHTML = jkSvg(); jkEditor(); $('#jkEdit').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  root.querySelectorAll('[data-jky]').forEach(a => a.onclick = ev => { ev.preventDefault(); clearTimeout(xTimer); S.jkYear = +a.dataset.jky; jk = null; render(); });
+  root.querySelectorAll('[data-jk]').forEach(i => i.oninput = () => { jk.data[i.dataset.jk] = i.value; jkSave(); });
+  $('#jkStory').onclick = () => {
+    const parts = MONTHS.map((m, i) => [m, i, jk.data.monate[m]]).filter(x => x[2] && (x[2].was || x[2].gefuehl));
+    $('#jkRead').innerHTML = `<div class="card story"><h2>Mein ${esc(jk.data.jahr)}</h2>${parts.length ? parts.map(([m, i, d]) => `<p><b style="color:${SEASON_D[i]}">${m}${d.gefuehl ? ' · ' + esc(d.gefuehl) : ''}</b><br>${esc(d.was || '')}</p>`).join('') : '<p class="mute">Noch keine Monate gefüllt.</p>'}
+    ${jk.data.faden ? `<p><b>Mein roter Faden:</b> ${esc(jk.data.faden)}</p>` : ''}${jk.data.ueberwunden ? `<p><b>Das habe ich gemeistert:</b> ${esc(jk.data.ueberwunden)}</p>` : ''}${jk.data.stolz ? `<p><b>Darauf bin ich stolz:</b> ${esc(jk.data.stolz)}</p>` : ''}</div>`;
+    $('#jkRead').scrollIntoView({behavior: 'smooth'});
+  };
+};
+
+/* Das Ohr */
+const LOUD = ['ein Gespräch', 'eine Nachricht', 'eine Bemerkung', 'ein Streit', 'eine Neuigkeit', 'Lärm um mich herum', 'zu viele Menschen', 'meine eigenen Gedanken'];
+const REACT = ['Ja, jetzt', 'Ja, aber später', 'Nein, ich darf es lassen', 'Weiß ich noch nicht'];
+const OHR_NEEDS = ['Ruhe', 'Klarheit', 'ein Gespräch', 'Trost', 'Abstand', 'Bewegung', 'Schlaf', 'eine Umarmung', 'Verständnis', 'Zeit'];
+const ohrSvg = `<svg viewBox="0 0 120 140" class="ohr" aria-hidden="true"><defs><linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sage-l)"/><stop offset="1" stop-color="var(--sage)"/></linearGradient></defs>
+  <path d="M60 10C32 10 16 30 18 56c1.6 20 14 26 18 42 3 13 10 26 24 26 14 0 18-12 18-22 0-10 8-14 16-26 8-12 10-24 8-36C99 22 82 10 60 10Z" fill="url(#og)"/>
+  <path d="M42 58c0-16 10-26 22-26 13 0 22 10 20 24-2 12-14 14-18 24-3 8 0 18-8 18" fill="none" stroke="var(--sage-d)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M56 62c0-6 4-10 9-10" fill="none" stroke="var(--sage-d)" stroke-width="4" stroke-linecap="round"/>
+  <g class="waves" fill="none" stroke="var(--apri)" stroke-width="3" stroke-linecap="round"><path d="M104 50c6 6 6 18 0 24"/><path d="M112 42c10 10 10 30 0 40"/></g></svg>`;
+V.ohr = () => `${back('uebungen', 'Übungen')}<div class="ohrhead">${ohrSvg}<div><h1 style="margin:0">Das Ohr</h1><p class="mute" style="margin:.3em 0 0">Für eine Situation, die in dir nachhallt: ein Gespräch, das anders lief als gedacht, eine überraschende Nachricht, eine laute Umgebung. Du trennst, was du denkst, von dem, was du fühlst. So wird es leiser.</p></div></div>
+  <div class="card"><h3>Was hallt nach?</h3><div class="tw"><textarea id="oSit" placeholder="Beschreib die Situation in ein, zwei Sätzen.">${''}</textarea>${micBtn}</div>
+  <label class="f">Was ist dir zu laut?</label>${chipHTML('oLoud', LOUD)}</div>
+  <div class="split">
+    <div class="card half"><div class="halfhead">💭 Gedanken</div><small>Was geht dir durch den Kopf?</small><div class="tw"><textarea id="oThink" placeholder="Ich denke, dass …"></textarea>${micBtn}</div>
+      <label class="f">Was passiert gerade wirklich? (nur Fakten)</label><div class="tw"><textarea id="oFact" placeholder="Ohne Deutung, wie eine Kamera."></textarea>${micBtn}</div></div>
+    <div class="card half warm"><div class="halfhead">❤ Gefühle</div><small>Was hast du in diesem Moment gefühlt?</small>${chipHTML('oFeel', FEELINGS)}
+      <label class="f">Wo spürst du es im Körper?</label><div class="tw"><input type="text" id="oBody" placeholder="z. B. Enge im Hals">${micBtn}</div></div>
+  </div>
+  <div class="card"><h3>Muss ich reagieren?</h3>${chipHTML('oReact', REACT, [], true)}<label class="f">Wenn ja: Was wäre ein erster, kleiner Schritt?</label><div class="tw"><input type="text" id="oStep">${micBtn}</div></div>
+  <div class="card tint"><h3>Was brauche ich?</h3>${chipHTML('oNeed', OHR_NEEDS)}<div class="tw" style="margin-top:8px"><input type="text" id="oNeedT" placeholder="Und wie kannst du es dir heute geben?">${micBtn}</div></div>
+  <button class="btn full" id="oSave">Ablegen</button>`;
+V.ohr.bind = root => {
+  bindChips(root); bindMics(root);
+  $('#oSave').onclick = async () => {
+    const v = id => $('#' + id).value.trim();
+    if (!v('oSit') && !v('oThink')) return toast('Schreib erst kurz, was nachhallt.');
+    await saveEntry('schreiben', {situation: v('oSit'), zuLaut: chipsVal(root, 'oLoud'), gedanken: v('oThink'), fakten: v('oFact'), gefuehle: chipsVal(root, 'oFeel'), koerper: v('oBody'), reagieren: chipsVal(root, 'oReact').join(''), schritt: v('oStep'), brauche: chipsVal(root, 'oNeed'), braucheWie: v('oNeedT')}, {ex: 'ohr'});
+    const wasBack = S.forDay; S.forDay = null;
+    celebrate('Abgelegt. Es darf jetzt leiser werden.'); go(wasBack ? 'kalender' : 'uebungen');
+  };
+};
+
+/* Lebensbereiche */
+const AREAS = ['Ich & Selbstwert', 'Liebe & Partnerschaft', 'Familie', 'Freundschaften', 'Arbeit & Geld', 'Gesundheit & Körper', 'Zuhause', 'Freizeit & Kreativität', 'Spiritualität & Sinn', 'Ruhe & Erholung'];
+const LB_Q = {rueck: [['gut', 'Was hat mir gutgetan?'], ['klappte', 'Was hat gut funktioniert?'], ['anders', 'Wo hätte ich mir etwas anderes gewünscht?']], aus: [['mit', 'Was möchte ich mitnehmen?'], ['weiter', 'Was möchte ich weiterentwickeln?'], ['klein', 'Wo habe ich Lust auf eine kleine Veränderung?']]};
+let lb = null;
+function lbWheel() {
+  const n = AREAS.length, step = Math.PI * 2 / n, R = 120;
+  return `<svg viewBox="0 0 300 300" class="jkreis" aria-label="Lebensrad">${[2, 4, 6, 8, 10].map(v => `<circle cx="150" cy="150" r="${v / 10 * R}" fill="none" stroke="var(--line)"/>`).join('')}
+  ${AREAS.map((a, i) => { const r = lb.data.rueck[a] || {}, o = lb.data.aus[a] || {}, z = r.zufrieden != null ? r.zufrieden : 0, w = o.wichtig != null ? o.wichtig : null;
+    const [lx, ly] = pol(150, 150, R + 16, (i + .5) * step);
+    return `<path d="${wedge(150, 150, 0.1, Math.max(z / 10 * R, 1), i * step + .02, (i + 1) * step - .02)}" fill="var(--sage)" opacity="${.45 + z / 25}"/>${w != null ? `<path d="${wedge(150, 150, 0.1, Math.max(w / 10 * R, 1), i * step + .02, (i + 1) * step - .02)}" fill="none" stroke="var(--apri)" stroke-width="2" stroke-dasharray="4 3"/>` : ''}<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="16" text-anchor="middle" dominant-baseline="middle">${i + 1}</text>`; }).join('')}</svg>
+  <div class="lblegend">${AREAS.map((a, i) => `<span><b>${i + 1}</b> ${a}</span>`).join('')}</div>
+  <p class="mute" style="font-size:13px"><span class="dot" style="background:var(--sage)"></span> Zufriedenheit ${lb.data.jahr} &nbsp; <span class="dot" style="border:2px dashed var(--apri)"></span> Aufmerksamkeit ${+lb.data.jahr + 1}</p>`;
+}
+V.lebensbereiche = () => {
+  const jahr = String(nowYear()), e = living('lebensbereiche', jahr), tab = S.lbTab || 'rueck';
+  lb = {data: e ? JSON.parse(JSON.stringify(e.data)) : {jahr, rueck: {}, aus: {}}};
+  const sec = tab === 'rueck' ? lb.data.rueck : lb.data.aus;
+  return `${back('uebungen', 'Übungen')}<h1>Lebensbereiche statt Vorsätze</h1>
+  <p class="mute">Vorsätze setzen oft unter Druck. Hier schaust du erst freundlich zurück und dann neugierig nach vorn. Es geht um Balance und kleine Veränderungen, nicht um ein neues Ich.</p>
+  <div class="seg"><a href="#" data-lbt="rueck" class="${tab === 'rueck' ? 'on' : ''}">Rückblick ${jahr}</a><a href="#" data-lbt="aus" class="${tab === 'aus' ? 'on' : ''}">Ausblick ${+jahr + 1}</a></div>
+  <div class="card" style="text-align:center" id="lbWheel">${lbWheel()}</div>
+  ${AREAS.map((a, i) => { const d = sec[a] || {}, filled = LB_Q[tab].some(([k]) => d[k]);
+    return `<details class="card lbarea" ${filled ? '' : ''}><summary><span class="num">${i + 1}</span> ${a}${filled ? ' <span class="tag">✓</span>' : ''}</summary>
+    ${tab === 'rueck' ? `<label class="f">Wie zufrieden warst du ${jahr}? <span data-lbv="${i}">${d.zufrieden != null ? d.zufrieden : 5}</span> von 10</label><input type="range" min="0" max="10" value="${d.zufrieden != null ? d.zufrieden : 5}" data-lb="${i}|zufrieden">`
+      : `<label class="f">Wie viel Aufmerksamkeit soll der Bereich bekommen? <span data-lbv="${i}">${d.wichtig != null ? d.wichtig : 5}</span> von 10</label><input type="range" min="0" max="10" value="${d.wichtig != null ? d.wichtig : 5}" data-lb="${i}|wichtig">`}
+    ${LB_Q[tab].map(([k, q]) => `<label class="f">${q}</label><div class="tw"><textarea data-lb="${i}|${k}">${esc(d[k] || '')}</textarea>${micBtn}</div>`).join('')}</details>`; }).join('')}
+  ${tab === 'aus' ? `<div class="card tint"><h3>Mein Satz für ${+jahr + 1}</h3><div class="tw"><input type="text" data-lbs="satz" value="${esc(lb.data.satz || '')}" placeholder="z. B. Mehr Weichheit, weniger Müssen.">${micBtn}</div><p class="mute" style="font-size:14px">Tipp: Aus einer kleinen Veränderung kannst du unter <a href="#ziele">Ziele</a> ein Jahresziel oder einen Wenn-dann-Satz machen.</p></div>` : ''}
+  <small class="mute">Wird automatisch gespeichert.</small>`;
+};
+V.lebensbereiche.bind = root => {
+  bindMics(root);
+  const tab = S.lbTab || 'rueck';
+  root.querySelectorAll('[data-lbt]').forEach(a => a.onclick = ev => { ev.preventDefault(); S.lbTab = a.dataset.lbt; render(); });
+  const save = () => autosave(() => persistLiving('schreiben', 'lebensbereiche', JSON.parse(JSON.stringify(lb.data)), lb.data.jahr));
+  root.querySelectorAll('[data-lb]').forEach(i => i.oninput = () => {
+    const [ix, k] = i.dataset.lb.split('|'), a = AREAS[+ix], sec = lb.data[tab], d = sec[a] = sec[a] || {};
+    d[k] = i.type === 'range' ? +i.value : i.value;
+    if (i.type === 'range') { root.querySelector(`[data-lbv="${ix}"]`).textContent = i.value; $('#lbWheel').innerHTML = lbWheel(); }
+    save();
+  });
+  root.querySelectorAll('[data-lbs]').forEach(i => i.oninput = () => { lb.data[i.dataset.lbs] = i.value; save(); });
+};
+
+/* Kreise der Unterstützung */
+const RINGS = [
+  ['Ich', 'Du selbst, in der Mitte von allem.', []],
+  ['Persönliche Fähigkeiten & Aktivitäten', 'Was du kannst und was dir guttut, wenn du es tust.', ['Sport', 'Lesen', 'Kochen', 'kreativ sein', 'Spaziergänge', 'Musik', 'Tanzen', 'Schreiben', 'Gärtnern', 'Yoga']],
+  ['Innere Stärken', 'Eigenschaften, die dich tragen, auch wenn niemand zuschaut.', ['Selbstständigkeit', 'Mut', 'Empathie', 'Durchhaltevermögen', 'Humor', 'Neugier', 'Ehrlichkeit', 'Fürsorglichkeit', 'Kreativität', 'Anpassungsfähigkeit']],
+  ['Enges soziales Netzwerk', 'Menschen, denen du vertraust.', ['Freundinnen', 'Familie', 'Partner/in', 'vertraute Menschen', 'Haustier']],
+  ['Erweitertes Netzwerk', 'Menschen und Gruppen, zu denen du gehörst.', ['Kolleg/innen', 'Verein', 'Nachbar/innen', 'Gemeinschaften', 'Therapeut/in', 'Ärztin/Arzt', 'Online-Gruppe']],
+  ['Äußere Ressourcen, Orte & Dinge', 'Was dir von außen Halt und Sicherheit gibt.', ['mein Zuhause', 'Rückzugsorte', 'finanzielle Sicherheit', 'ein Lieblingscafé', 'Bücher', 'meine Arbeit', 'ein Auto/Fahrrad']],
+  ['Natur & grundlegende Lebensressourcen', 'Das Fundament, das oft selbstverständlich wirkt.', ['Natur', 'Nahrung', 'Frieden', 'Gesundheit', 'Sonne', 'Wasser', 'Schlaf', 'das Meer', 'der Wald']]
+];
+const RCOL = ['#2f5d5a', '#3f7470', '#5a8c83', '#7ba69a', '#9fbfb2', '#c3d8cc', '#e3ede6'];
+let kr = null;
+function krSvg() {
+  const R = i => 22 + i * 21;
+  let s = `<svg viewBox="0 0 340 340" class="kreise" role="img" aria-label="Kreise der Unterstützung">`;
+  for (let i = 6; i >= 0; i--) s += `<circle data-r="${i}" cx="170" cy="170" r="${R(i)}" fill="${RCOL[i]}" ${kr.sel === i ? 'stroke="var(--apri)" stroke-width="3"' : 'stroke="#fff" stroke-width="1.2"'} style="cursor:pointer"/>`;
+  for (let i = 1; i < 7; i++) {
+    const items = kr.data.ringe[i] || [], mid = R(i) - 10.5;
+    items.forEach((_, j) => { const a = 0.5 + j * (Math.PI * 2 - 1) / Math.max(items.length, 1) / 1.02; const [x, y] = pol(170, 170, mid, a); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${i < 4 ? '#fff' : 'var(--sage-d)'}" opacity=".9" pointer-events="none"/>`; });
+    s += `<text x="170" y="${170 - mid}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="800" fill="${i < 4 ? '#fff' : '#2f5d5a'}" pointer-events="none">${i + 1}</text>`;
+  }
+  return s + `<text x="170" y="171" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="#fff" pointer-events="none">ICH</text></svg>`;
+}
+V.kreise = () => {
+  const e = living('kreise');
+  kr = {sel: kr ? kr.sel : 1, data: e ? JSON.parse(JSON.stringify(e.data)) : {ringe: {}, staerkste: '', unabhaengig: '', notiz: ''}};
+  const total = Object.values(kr.data.ringe).flat().length;
+  return `${back('uebungen', 'Übungen')}<h1>Kreise der Unterstützung</h1>
+  <p class="mute">Eine systemische Übung. Von innen nach außen sammelst du, was dich trägt. Viele dieser Ressourcen sind da, ganz egal, ob dich gerade jemand bestätigt. Das stärkt deine innere Sicherheit und einen Selbstwert, der nicht von anderen abhängt.</p>
+  <div class="card" style="text-align:center"><div id="krSvg">${krSvg()}</div><small>Tippe auf einen Kreis, um ihn zu füllen. ${total ? `${total} Ressourcen gesammelt.` : ''}</small></div>
+  <div id="krEdit"></div>
+  <div class="card list">${RINGS.slice(1).map(([n], k) => { const i = k + 1, it = kr.data.ringe[i] || []; return `<button class="it krrow" data-kr="${i}" style="text-align:left;width:100%"><div class="h"><span><span class="num" style="background:${RCOL[i]};color:${i < 4 ? '#fff' : '#2f5d5a'}">${i + 1}</span> ${n}</span><small>${it.length || ''}</small></div>${it.length ? `<span class="mute" style="font-size:14px">${it.map(esc).join(' · ')}</span>` : ''}</button>`; }).join('')}</div>
+  <div class="card tint"><h3>Nachspüren</h3>
+  <label class="f">Welche Ressource stärkt dich gerade am meisten?</label><div class="tw"><input type="text" data-krf="staerkste" value="${esc(kr.data.staerkste)}">${micBtn}</div>
+  <label class="f">Was davon ist da, ganz egal, was andere über dich denken?</label><div class="tw"><textarea data-krf="unabhaengig" placeholder="Schau besonders auf die Kreise 2, 3, 6 und 7.">${esc(kr.data.unabhaengig)}</textarea>${micBtn}</div>
+  <label class="f">Welcher Kreis ist eher leer, und was wäre ein kleiner Schritt, ihn zu nähren?</label><div class="tw"><textarea data-krf="notiz">${esc(kr.data.notiz)}</textarea>${micBtn}</div></div>
+  <small class="mute">Wird automatisch gespeichert. Du kannst die Kreise jederzeit ergänzen.</small>`;
+};
+function krEditor() {
+  const box = $('#krEdit'); if (!box) return;
+  const i = kr.sel; if (!i) { box.innerHTML = `<div class="card" style="border-left:6px solid ${RCOL[0]}"><h2 style="margin:0">1 · Ich</h2><p>In der Mitte stehst du. Alles um dich herum sind Kreise, die dich halten können. Tippe auf einen äußeren Kreis.</p></div>`; return; }
+  const [n, d, ex] = RINGS[i];
+  box.innerHTML = `<div class="card" style="border-left:6px solid ${RCOL[i]}"><h2 style="margin:0">${i + 1} · ${n}</h2><p class="mute" style="margin:.3em 0 10px">${d}</p>${chipHTML('kr' + i, ex, kr.data.ringe[i] || [])}
+  <div class="row" style="justify-content:space-between;margin-top:10px"><button class="x" data-krn="-1">‹ innen</button><button class="x" data-krn="1">außen ›</button></div></div>`;
+  bindChips(box);
+  const c = box.querySelector('.chips'); const upd = () => setTimeout(() => { kr.data.ringe[i] = chipsVal(box, 'kr' + i); krSave(); }, 0);
+  c.addEventListener('click', upd); c.addEventListener('keyup', upd);
+  box.querySelectorAll('[data-krn]').forEach(b => b.onclick = () => { kr.sel = Math.min(6, Math.max(0, kr.sel + +b.dataset.krn)); $('#krSvg').innerHTML = krSvg(); krEditor(); });
+}
+const krSave = () => { $('#krSvg').innerHTML = krSvg(); autosave(() => persistLiving('selbst', 'kreise', JSON.parse(JSON.stringify(kr.data))), 600); };
+V.kreise.bind = root => {
+  bindMics(root); krEditor();
+  const pickRing = ev => { const svg = $('#krSvg svg'), r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340 - 170, y = (ev.clientY - r.top) / r.height * 340 - 170, d = Math.hypot(x, y); for (let i = 0; i < 7; i++) if (d <= 22 + i * 21) return i; return null; };
+  $('#krSvg').addEventListener('click', ev => { const i = pickRing(ev); if (i == null) return; kr.sel = i; $('#krSvg').innerHTML = krSvg(); krEditor(); });
+  root.querySelectorAll('[data-kr]').forEach(b => b.onclick = () => { kr.sel = +b.dataset.kr; $('#krSvg').innerHTML = krSvg(); krEditor(); $('#krEdit').scrollIntoView({behavior: 'smooth', block: 'center'}); });
+  root.querySelectorAll('[data-krf]').forEach(i => i.oninput = () => { kr.data[i.dataset.krf] = i.value; autosave(() => persistLiving('selbst', 'kreise', JSON.parse(JSON.stringify(kr.data)))); });
+};
+const fmtObj = v => typeof v !== 'object' || v === null ? esc(v) : Array.isArray(v) ? v.map(x => `<span class="tag">${esc(typeof x === 'object' ? JSON.stringify(x) : x)}</span>`).join('')
+  : Object.entries(v).filter(([, x]) => x !== '' && !(Array.isArray(x) && !x.length)).map(([k, x]) => `<div style="margin:.2em 0 .2em .6em"><small>${esc(RINGS[+k] ? RINGS[+k][0] : LABELS[k] || k)}</small><br>${fmtObj(x)}</div>`).join('');
+
 /* ---------- Router & UI ---------- */
 const NAV = [['heute', 'Heute'], ['journal', 'Journal'], ['kalender', 'Kalender'], ['uebungen', 'Übungen'], ['ich', 'Ich']];
-const PARENT = {verlauf: 'ich', einstellungen: 'ich', astro: 'ich', sos: 'ich', muster: 'ich', ziele: 'ich', essen: 'ich', zyklus: 'ich', rituale: 'ich', checkin: 'heute', atmen: 'uebungen'};
+const PARENT = {verlauf: 'ich', einstellungen: 'ich', astro: 'ich', sos: 'ich', muster: 'ich', ziele: 'ich', essen: 'ich', zyklus: 'ich', rituale: 'ich', checkin: 'heute', atmen: 'uebungen', jahreskreis: 'uebungen', ohr: 'uebungen', lebensbereiche: 'uebungen', kreise: 'uebungen'};
 function go(r) { if (location.hash === '#' + r) render(); else location.hash = r; }
 function render() {
   stopBreath(); stopListen(); clearInterval(jTimer);
   try { speechSynthesis.cancel(); } catch (e) {}
   let r = (location.hash || '#heute').slice(1);
+  if (r === 'ci-morgen' || r === 'ci-abend') { S.ciMode = r.slice(3); r = 'checkin'; }
   if (r === 'impulse') r = 'astro'; if (r === 'mehr') r = 'ich';
   const root = $('#view');
   if (r.startsWith('ex-') && EX[r.slice(3)]) { root.innerHTML = wizardView(r.slice(3)); bindWizard(root); }

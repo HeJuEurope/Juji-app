@@ -146,3 +146,38 @@ body.locked main,body.locked .nav,body.locked .top,body.locked .player{visibilit
 .keypad button:active{background:var(--sage-l)}
 small.up{color:var(--sage-d)}small.down{color:var(--rose)}
 .bars .bcol{background:none;border-radius:0;min-height:0}
+/* v5 */
+.jkreis,.kreise{width:100%;max-width:340px;height:auto;display:block;margin:0 auto 6px}
+.jkreis g path{transition:opacity .2s}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.split .half{margin:0 0 12px;padding:12px}
+@media (max-width:380px){.split{grid-template-columns:1fr}}
+.halfhead{font-weight:800;font-size:17px;margin-bottom:4px;color:var(--sage-d)}
+.half.warm{background:color-mix(in srgb,var(--rose) 14%,var(--card))}
+.half.warm .halfhead{color:var(--rose)}
+.half .chip{font-size:13px;padding:5px 9px}
+.ohrhead{display:flex;gap:14px;align-items:center;margin:4px 0 14px}
+.ohr{width:92px;flex:none}
+.ohr .waves path{animation:wave 2.6s ease-in-out infinite;transform-origin:96px 62px}
+.ohr .waves path:nth-child(2){animation-delay:.4s}
+@keyframes wave{0%,100%{opacity:.2}50%{opacity:1}}
+.lblegend{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;text-align:left;font-size:13px;margin-top:8px}
+.lblegend b{color:var(--sage-d)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-right:3px}
+.num{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--sage-l);color:var(--sage-d);font-size:12px;font-weight:800;margin-right:6px}
+.lbarea summary{font-weight:700;cursor:pointer;list-style:none}
+.lbarea summary::-webkit-details-marker{display:none}
+.lbarea[open] summary{margin-bottom:6px}
+.story p{line-height:1.6}
+.krrow{background:none;border:0;font:inherit;color:inherit;padding:10px 0;cursor:pointer}
+.sndcard #sndToggle{white-space:nowrap}
+.spread.n9{grid-template-columns:repeat(3,minmax(0,1fr));max-width:330px;margin:0 auto 14px}
+.spread.n9 .slot{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.spread.n9 .slot small{min-height:0;font-size:10.5px;margin-top:3px}
+.spread.n9 .slot.kern .tcard{outline:3px solid var(--apri);outline-offset:2px;border-radius:10px}
+.slot.sel .tcard,.tc.sel .tcard{transform:translateY(-4px) scale(1.04)}
+.tafel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.tafel.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:50%;margin:0 auto 4px}
+.tc{background:none;border:0;padding:0;cursor:pointer;animation:flip .6s both}
+.tc .tcard{filter:none;transition:transform .2s}
+.tc.me .tcard{outline:2.5px solid var(--apri);outline-offset:1px;border-radius:6px}

@@ -43,12 +43,21 @@ window.Cards = (() => {
     chain: '<g fill="none" stroke="#fff" stroke-width="3"><ellipse cx="40" cy="55" rx="9" ry="6"/><ellipse cx="54" cy="55" rx="9" ry="6"/><ellipse cx="66" cy="55" rx="6" ry="4"/></g>',
     bolt: '<path d="M54 36L40 58h10l-4 16 14-22H50Z" fill="#fff"/>',
     star: '<path d="M50 36l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z" fill="#fff"/>',
-    moon2: '<circle cx="50" cy="55" r="17" fill="#fff"/><circle cx="57" cy="50" r="15" fill="var(--sage-d)"/>',
+    moon2: '<path d="M54 37a18 18 0 1 0 12 26 15 15 0 0 1-12-26Z" fill="#fff"/><path d="M40 76q4 4 8 0M52 76q4 4 8 0" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>',
     sun: '<circle cx="50" cy="55" r="10" fill="var(--apri)"/><g stroke="#fff" stroke-width="3" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M50 40v-4" transform="rotate(${a} 50 55)"/>`).join('') + '</g>',
     bell: '<path d="M40 64c0-14 4-22 10-22s10 8 10 22Z" fill="#fff"/><circle cx="50" cy="67" r="3" fill="var(--apri)"/>',
     circle: '<ellipse cx="50" cy="55" rx="18" ry="22" fill="none" stroke="#fff" stroke-width="3"/><circle cx="50" cy="55" r="4" fill="var(--apri)"/>'
   };
-  const svg = i => `<svg viewBox="0 0 100 140" class="tcard" aria-hidden="true"><rect x="3" y="3" width="94" height="134" rx="10" fill="var(--sage-d)"/><rect x="9" y="9" width="82" height="122" rx="7" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="50" y="28" text-anchor="middle" fill="#fff" font-size="12" font-family="Nunito,sans-serif" font-weight="800">${C[i][0]}</text>${sym[C[i][5]]}<text x="50" y="112" text-anchor="middle" fill="#fff" font-size="8.5" font-family="Nunito,sans-serif" font-weight="700">${C[i][1]}</text></svg>`;
+  const PAL = [['#3f6b5b', '#1f3b36'], ['#5a4f7a', '#2b2545'], ['#7a5a3f', '#3d2b1f'], ['#3f5f7a', '#1f2f45']];
+  const svg = i => { const [c1, c2] = PAL[i % 4], kw = C[i][2].split(',')[0];
+    return `<svg viewBox="0 0 100 140" class="tcard" aria-hidden="true"><defs><linearGradient id="ag${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><radialGradient id="ah${i}" cx=".5" cy=".42" r=".45"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <rect x="3" y="3" width="94" height="134" rx="10" fill="url(#ag${i})"/><rect x="3" y="3" width="94" height="134" rx="10" fill="url(#ah${i})"/>
+    <rect x="8" y="8" width="84" height="124" rx="7" fill="none" stroke="#e8c98f" stroke-opacity=".75"/><path d="M22 92V52a28 28 0 0 1 56 0v40" fill="none" stroke="#e8c98f" stroke-opacity=".45"/>
+    ${[[16, 40], [84, 36], [18, 96], [82, 100], [30, 22], [72, 24]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 2 ? 1 : 1.4}" fill="#fff" opacity=".7"/>`).join('')}
+    <text x="50" y="23" text-anchor="middle" fill="#e8c98f" font-size="11" font-family="Georgia,serif" font-weight="700" letter-spacing="1">${C[i][0]}</text>
+    <g transform="translate(50 57) scale(1.3) translate(-50 -55)">${sym[C[i][5]]}</g>
+    <text x="50" y="108" text-anchor="middle" fill="#fff" font-size="${C[i][1].length > 15 ? 7.6 : 9}" font-family="Nunito,sans-serif" font-weight="800">${C[i][1]}</text>
+    <text x="50" y="121" text-anchor="middle" fill="#e8c98f" font-size="6.6" font-family="Nunito,sans-serif" font-style="italic">${kw}</text></svg>`; };
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   function draw(n, seed) {
     const idx = [...C.keys()];
